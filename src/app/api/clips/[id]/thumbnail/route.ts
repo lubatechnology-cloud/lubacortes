@@ -3,7 +3,7 @@ import { get } from "@/lib/db";
 import { ApiError, fail } from "@/lib/http";
 import { canDownload } from "@/lib/services/entitlements";
 import { readStorage, statStorage } from "@/lib/storage";
-import { descarregarRemoto } from "@/lib/storage-remote";
+import { criarUrlDownload, descarregarRemoto } from "@/lib/storage-remote";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +26,10 @@ export async function GET(_req: Request, { params }: Ctx) {
     if (!clip) throw new ApiError(404, "Corte não encontrado.", "not_found");
     const unlocked = canDownload(user.id, id);
     if (!unlocked) return new Response(PLACEHOLDER, { headers: { "Content-Type": "image/svg+xml", "Cache-Control": "private, no-store" } });
+    if (clip.thumb_remote_path) {
+      const url = await criarUrlDownload(clip.thumb_remote_path, 900);
+      if (url) return Response.redirect(url, 302);
+    }
     let data: Buffer | null = null;
     if (clip.thumb_path && statStorage(clip.thumb_path)) data = readStorage(clip.thumb_path);
     if (!data && clip.thumb_remote_path) data = await descarregarRemoto(clip.thumb_remote_path);

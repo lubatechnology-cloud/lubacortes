@@ -3,7 +3,7 @@
 import { Fragment, useEffect, useState } from "react";
 import { api } from "@/lib/client/api";
 import { Alert, Spinner, StatusBadge } from "@/components/ui";
-import { Users, CreditCard, Settings2, ShieldAlert, BarChart3, Save, Wallet, ListTodo, Trash2, KeyRound, Clock3, Crown } from "lucide-react";
+import { Users, CreditCard, Settings2, ShieldAlert, BarChart3, Save, Wallet, ListTodo, Trash2, KeyRound, Clock3, Crown, UserPlus } from "lucide-react";
 import { formatKz } from "@/lib/client/format";
 
 type Overview = {
@@ -19,6 +19,7 @@ type Overview = {
   packages: Record<string, unknown>[];
   publications: { id: string; platform: string; status: string; mode: string; clip_title: string; scheduled_at: string }[];
   brands: Record<string, unknown>[];
+  leads: { id: string; nome: string; contacto: string; interesse: string | null; mensagem: string | null; origem: string; status: string; created_at: string }[];
   finance: {
     revenuePaidCents: number; revenuePendingCents: number; measuredCostCents: number;
     byUser: Record<string, unknown>[]; byProject: Record<string, unknown>[]; byService: Record<string, unknown>[];
@@ -28,6 +29,7 @@ type Overview = {
 const tabs = [
   { id: "geral", label: "Estatísticas", icon: BarChart3 },
   { id: "utilizadores", label: "Utilizadores", icon: Users },
+  { id: "leads", label: "Leads", icon: UserPlus },
   { id: "financeiro", label: "Financeiro", icon: Wallet },
   { id: "pagamentos", label: "Pagamentos", icon: CreditCard },
   { id: "fila", label: "Fila de tarefas", icon: ListTodo },
@@ -159,6 +161,41 @@ export function AdminPanel() {
               </Fragment>
             ))}</tbody>
           </table>
+        </div>
+      )}
+
+      {tab === "leads" && (
+        <div className="card overflow-x-auto p-5">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="font-bold">Leads ({(data.leads ?? []).length})</h2>
+            <span className="text-xs muted">Pedidos de contacto da landing page</span>
+          </div>
+          {(data.leads ?? []).length === 0 ? <p className="text-sm muted">Ainda não há leads.</p> : (
+            <table className="w-full text-left text-sm">
+              <thead className="text-xs muted"><tr><th className="py-2">Nome</th><th>Contacto</th><th>Interesse</th><th>Mensagem</th><th>Data</th><th>Estado</th></tr></thead>
+              <tbody>{(data.leads ?? []).map((l) => (
+                <tr key={l.id} className="border-t text-xs" style={{ borderColor: "var(--border)" }}>
+                  <td className="py-2 font-semibold">{l.nome}<div className="muted">{l.origem}</div></td>
+                  <td>{l.contacto}</td>
+                  <td>{l.interesse || "—"}</td>
+                  <td className="max-w-[220px] truncate" title={l.mensagem ?? undefined}>{l.mensagem || "—"}</td>
+                  <td>{new Date(l.created_at).toLocaleString("pt-PT")}</td>
+                  <td>
+                    <select
+                      className="input !py-1 !text-xs"
+                      value={l.status}
+                      onChange={(e) => void act("/api/admin/leads", { id: l.id, status: e.target.value }, "PATCH", "Lead atualizado.")}
+                    >
+                      <option value="novo">novo</option>
+                      <option value="contactado">contactado</option>
+                      <option value="convertido">convertido</option>
+                      <option value="perdido">perdido</option>
+                    </select>
+                  </td>
+                </tr>
+              ))}</tbody>
+            </table>
+          )}
         </div>
       )}
 

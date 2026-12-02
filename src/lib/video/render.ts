@@ -16,6 +16,7 @@ export type RenderOptions = {
   fitMode?: "cover" | "contain";
   focus?: FocusSample[];
   watermark?: boolean;
+  watermarkLogoPath?: string;
   maxWidth?: number;
   fadeEdges?: boolean;
   normalizeAudio?: boolean;
@@ -83,7 +84,8 @@ export async function renderClip(opts: RenderOptions) {
   fs.mkdirSync(path.dirname(opts.output), { recursive: true });
   const duration = Math.max(0.5, opts.end - opts.start);
   const filter = buildFilterChain(opts);
-  const logo = path.join(config.root, "public", "logo-watermark.png");
+  const logoPadrao = path.join(config.root, "public", "logo-watermark.png");
+  const logo = opts.watermarkLogoPath && fs.existsSync(opts.watermarkLogoPath) ? opts.watermarkLogoPath : logoPadrao;
   const comLogo = Boolean(opts.watermark && fs.existsSync(logo));
   let grafico: string[];
   let mapas: string[];

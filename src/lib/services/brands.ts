@@ -2,12 +2,24 @@ import { all, get, nowIso, run, uid } from "../db";
 import { ApiError } from "../http";
 import { featuresForUser } from "../billing";
 import { writeStorage } from "../storage";
+import { enviarRemoto } from "../storage-remote";
 
 export type Brand = {
   id: string; owner_id: string; name: string; logo_path: string | null;
+  logo_remote_path?: string | null;
   subtitle_style_json: string; intro_path: string | null; outro_path: string | null;
+  intro_remote_path?: string | null; outro_remote_path?: string | null;
   created_at: string; updated_at: string;
 };
+
+/** Assets da marca do utilizador para aplicar aos cortes (plano PROFISSIONAL+). */
+export function brandAssetsForUser(userId: string): { logo: string | null; intro: string | null; outro: string | null } {
+  if (!featuresForUser(userId).customBranding) return { logo: null, intro: null, outro: null };
+  const brands = listBrands(userId);
+  const brand = brands.find((b) => b.logo_path || b.intro_path || b.outro_path);
+  if (!brand) return { logo: null, intro: null, outro: null };
+  return { logo: brand.logo_path ?? null, intro: brand.intro_path ?? null, outro: brand.outro_path ?? null };
+}
 
 export function listBrands(userId: string) {
   return all<Brand & { role: string }>(
@@ -76,8 +88,13 @@ export async function saveBrandAsset(userId: string, brandId: string, kind: "log
   if (file.size > max) throw new ApiError(413, "Ficheiro demasiado grande.", "too_large");
   const ext = (file.name.split(".").pop() ?? (kind === "logo" ? "png" : "mp4")).toLowerCase().replace(/[^a-z0-9]/g, "");
   const rel = `brands/${userId}/${brandId}/${kind}.${ext}`;
-  writeStorage(rel, Buffer.from(await file.arrayBuffer()));
+  const dados = Buffer.from(await file.arrayBuffer());
+  // O filesystem da Vercel é efémero: guardamos sempre uma cópia remota e o worker usa essa.
+  writeStorage(rel, dados);
+  const remoto = await enviarRemoto(rel, dados, kind === "logo" ? "image/png" : "video/mp4");
   const column = kind === "logo" ? "logo_path" : kind === "intro" ? "intro_path" : "outro_path";
-  run(`UPDATE brands SET ${column}=?, updated_at=? WHERE id=?`, rel, nowIso(), brandId);
+  const remoteColumn = kind === "logo" ? "logo_remote_path" : kind === "intro" ? "intro_remote_path" : "outro_remote_path";
+  run(`UPDATE brands SET ${column}=?, ${remoteColumn}=?, updated_at=? WHERE id=?`,
+    rel, remoto ? rel : null, nowIso(), brandId);
   return get<Brand>("SELECT * FROM brands WHERE id=?", brandId)!;
 }

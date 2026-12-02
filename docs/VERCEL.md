@@ -95,3 +95,64 @@ apenas a camada de repositório:
 
 Nenhuma funcionalidade existente é removida — apenas o backend de persistência é
 substituído por serviços geridos.
+
+## 7. Protecção contra "Fair Use" (implementado)
+
+Depois de uma pausa por fair use, foram removidos os padrões que consumiam funções
+serverless sem trabalho útil:
+
+| Antes | Agora |
+|---|---|
+| Polling a cada 1,5 s (`/api/projects/[id]` + `/api/account` = 2 chamadas) | SSE a 3 s com fallback de 10 s só com a tab visível; `/api/projects/[id]` já devolve o resumo da conta (1 chamada). |
+| SSE com leitura à BD a 1 s sem limite de vida | Leitura a 3 s, limite de 150 s e encerramento limpo no abort. |
+| Download/preview/ZIP carregavam vídeos inteiros na função | URLs assinadas do Storage (10–15 min); o browser descarrega directamente e monta o ZIP com `fflate`. |
+| Importação por URL fazia download + `ffprobe` + miniatura na web | Novo job `import` executado no worker (`src/lib/services/import.ts`). |
+| 1 subprocesso Node por query, com `Atomics.wait` | Cache de leitura de 1 s (tabelas voláteis excluídas), 2 tentativas sem bloquear o event loop. |
+| `maxDuration` só em 3 rotas | Limites explícitos em download/preview/thumbnail/ZIP/SSE no `vercel.json`. |
+
+### Worker gratuito (GitHub Actions — já configurado)
+
+`.github/workflows/worker.yml` corre `npm run worker:once` a cada 5 minutos e usa
+`worker/once.ts`, que agora também processa jobs `import`.
+
+⚠️ **Minutos gratuitos:** em repositório **privado** o GitHub dá ~2.000 min/mês.
+Com execuções a cada 5 min e ~1–2 min por execução, esse limite é facilmente
+ultrapassado. Se o repositório for privado, mudar o cron para `*/30 * * * *`
+(ou `0 * * * *`) ou usar o `Dockerfile.worker` numa VM Always Free / Cloud Run.
+Em repositório **público** os minutos são ilimitados.
+
+### Ainda recomendado (fora do código)
+
+- Trocar `db.ts` para um cliente `pg`/Supabase **assíncrono** de uma vez (a API
+  actual `get/all/run` é síncrona, daí o bridge). É o último passo para eliminar
+  completamente o spawn de processos.
+- Usar Supabase Realtime para progresso, removendo de vez a rota SSE.
+
+## 8. Deploy final (conta `lubatecs-projects`)
+
+- **Produção:** https://lubacortes-mu.vercel.app
+- **Projeto Vercel:** `lubatecs-projects/lubacortes` (conta `repairlubatec`)
+- **Script:** `powershell -ExecutionPolicy Bypass -File scripts/vercel-deploy-free.ps1`
+- `npm audit`: **0 vulnerabilidades** (fflate 0.8.3, Zod 4, PostCSS 8.5.34, Sharp 0.35.6, Vitest 5).
+
+Correções de billing incluídas: planos de vários meses deixam de cair para GRATUITO no mês
+seguinte (`ensurePeriod` usa `plan_period_end`), e exportações reservadas são devolvidas
+quando o render falha definitivamente (`failJob` → `refundExport`).
+
+Correções de branding incluídas: logótipos/intro/encerramento passam a ser guardados também
+no Supabase Storage (`saveBrandAsset` → `enviarRemoto`), são atribuídos aos cortes na análise
+e descarregados no worker antes do render (`ensureLocalAsset`). O logótipo da marca é
+aplicado como marca de água (`renderClip` → `watermarkLogoPath`). Esquema actualizado com
+`*_remote_path` em `brands` e `logo_path` em `clips`.
+
+Navegação após registo/login usa `window.location.assign` com destino validado
+(`safeNext`), evitando a corrida entre `router.push` e `router.refresh`.
+
+### Passos manuais que exigem o proprietário
+
+1. **Google OAuth:** registar `https://lubacortes-mu.vercel.app/api/auth/google/callback`
+   como URI de redirecionamento autorizada no Google Cloud Console.
+2. **Git:** `vercel git connect` falhou porque a conta Vercel não tem permissão de escrita
+   em `lubatechnology-cloud/lubacortes`. Conceder acesso ao app GitHub da Vercel (ou usar
+   um token da Vercel como secret num workflow do GitHub Actions).
+3. Rodar o token antigo da Vercel e a `GROQ_API_KEY`, que estiveram em ficheiros de texto.

@@ -2,6 +2,7 @@ import { config } from "../src/lib/config";
 import { getDb, nowIso, uid } from "../src/lib/db";
 import { claim, complete, failJob, progress, recoverStaleJobs, type Job } from "../src/lib/queue";
 import { runAnalyzeJob } from "../src/lib/services/analysis";
+import { runImportJob } from "../src/lib/services/import";
 import { runRenderJob } from "../src/lib/services/rendering";
 import { expireOldPayments } from "../src/lib/services/payments";
 import { processDuePublications } from "../src/lib/services/publications";
@@ -17,6 +18,8 @@ process.on("SIGTERM", () => (running = false));
 
 async function dispatch(job: Job) {
   switch (job.type) {
+    case "import":
+      return runImportJob(job);
     case "analyze":
       return runAnalyzeJob(job);
     case "render":

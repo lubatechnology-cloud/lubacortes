@@ -12,7 +12,7 @@ const schema = z.object({
     end: z.number().min(0),
     text: z.string().max(500),
   })).max(500).optional(),
-  style: z.record(z.unknown()).optional(),
+  style: z.record(z.string(), z.unknown()).optional(),
   focus: z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) }).nullable().optional(),
   title: z.string().trim().min(1).max(200).optional(),
   description: z.string().max(2000).optional(),

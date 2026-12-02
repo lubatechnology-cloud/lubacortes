@@ -4,7 +4,7 @@ import { all, get, nowIso, run, uid } from "../db";
 import { enqueue } from "../queue";
 import { writeStorage, storagePath } from "../storage";
 import { extractThumbnail, probe } from "../video/ffmpeg";
-import { fetchToBuffer, validateSourceUrl } from "../video/url";
+import { validateSourceUrl } from "../video/url";
 import { ApiError } from "../http";
 import { chargeInputMinutes, featuresForUser } from "../billing";
 import { validarUrlLive } from "../video/live";
@@ -47,20 +47,22 @@ async function createProjectRecord(userId: string, title: string, sourceType: "u
   return id;
 }
 
+/**
+ * O download do vídeo e o FFmpeg correm no worker, nunca na função serverless.
+ * A web apenas valida a URL, cria o registo e coloca a tarefa na fila.
+ */
 export async function createProjectFromUrl(userId: string, rawUrl: string): Promise<Project> {
   const url = await validateSourceUrl(rawUrl);
   const title = decodeURIComponent(url.pathname.split("/").pop() || url.hostname).replace(/[-_]+/g, " ").slice(0, 120);
   const id = await createProjectRecord(userId, title || "Vídeo importado", "url", rawUrl);
-  try {
-    const buffer = await fetchToBuffer(rawUrl, config.maxUploadBytes);
-    const ext = path.extname(url.pathname).toLowerCase() || ".mp4";
-    const rel = relPath(userId, id, `source${ext}`);
-    writeStorage(rel, buffer);
-    return await finalizeImport(id, userId, rel);
-  } catch (err) {
-    run("UPDATE projects SET status='failed', error=?, updated_at=? WHERE id=?", (err as Error).message, nowIso(), id);
-    throw err instanceof ApiError ? err : new ApiError(400, `Falha na importação: ${(err as Error).message}`, "import_failed");
-  }
+  enqueue(
+    "import",
+    { projectId: id, url: rawUrl },
+    userId,
+    id,
+    featuresForUser(userId).priority,
+  );
+  return getProject(userId, id)!;
 }
 
 export async function createProjectFromUpload(userId: string, file: File): Promise<Project> {

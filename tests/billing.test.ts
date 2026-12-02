@@ -3,8 +3,9 @@ import { get, nowIso, run, uid } from "../src/lib/db";
 import { hashPassword } from "../src/lib/auth";
 import {
   activatePlan, addMinutePack, chargeInputMinutes, formatKz, listPackages, listPlans,
-  recordCost, reserveExports, shouldWatermark, usage,
+  recordCost, refundExport, reserveExports, shouldWatermark, usage,
 } from "../src/lib/billing";
+import { enqueue, failJob, type Job } from "../src/lib/queue";
 import { ApiError } from "../src/lib/http";
 
 function makeUser(email: string) {
@@ -82,6 +83,35 @@ describe("Limites e consumo", () => {
     expect(usage(u).exportsRemaining).toBe(0);
     expect(reserveExports(u, 5, project)).toBe(0);
     expect(usage(u).exportsUsed).toBe(1);
+  });
+
+  it("mantém o plano pago durante todos os meses contratados", () => {
+    const u = makeUser("plano-3meses@test.ao");
+    activatePlan(u, "plan_creator", uid("pay_"), 3);
+    expect(usage(u).plan.id).toBe("plan_creator");
+    // Simula a viragem para o mês seguinte: o plano ainda não expirou.
+    const mesPassado = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() - 1, 1)).toISOString();
+    run("UPDATE users SET plan_period_start=? WHERE id=?", mesPassado, u);
+    expect(usage(u).plan.id).toBe("plan_creator");
+    // Só quando o prazo contratado termina é que volta a GRATUITO.
+    run("UPDATE users SET plan_period_end=? WHERE id=?", new Date(Date.now() - 86400000).toISOString(), u);
+    expect(usage(u).plan.id).toBe("plan_free");
+  });
+
+  it("devolve a exportação reservada quando o render falha definitivamente", () => {
+    const u = makeUser("render-falhado@test.ao");
+    const project = uid("prj_");
+    const agora = nowIso();
+    run("INSERT INTO projects (id,user_id,title,source_type,status,created_at,updated_at) VALUES (?,?,?,'upload','ready',?,?)",
+      project, u, "Teste render", agora, agora);
+    expect(reserveExports(u, 1, project)).toBe(1);
+    expect(usage(u).exportsRemaining).toBe(0);
+    const jobId = enqueue("render", { clipId: uid("clip_") }, u, project);
+    run("UPDATE jobs SET attempts=max_attempts WHERE id=?", jobId);
+    const job = get<Job>("SELECT * FROM jobs WHERE id=?", jobId)!;
+    failJob(job.id, "render falhou", project, u);
+    expect(get<{ status: string }>("SELECT status FROM jobs WHERE id=?", jobId)!.status).toBe("failed");
+    expect(usage(u).exportsRemaining).toBe(1);
   });
 
   it("aplana plano pago com marca de água desactivada e renovação mensal", () => {

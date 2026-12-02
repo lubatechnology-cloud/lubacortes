@@ -2,6 +2,7 @@ import { requireAdmin } from "@/lib/auth";
 import { all } from "@/lib/db";
 import { fail, ok } from "@/lib/http";
 import { listUsers, stats } from "@/lib/services/admin";
+import { listLeadsSafe } from "@/lib/services/leads";
 import { financeOverview } from "@/lib/billing";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +24,7 @@ export async function GET() {
       finance: financeOverview(),
       publications: all("SELECT p.*, c.title AS clip_title FROM publications p JOIN clips c ON c.id=p.clip_id ORDER BY p.created_at DESC LIMIT 100"),
       brands: all("SELECT * FROM brands ORDER BY created_at DESC LIMIT 100"),
+      leads: listLeadsSafe(),
     });
   } catch (e) {
     return fail(e);

@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { all } from "@/lib/db";
 import { getProject } from "@/lib/services/projects";
+import { creditBalance, hasUsedFreeClip } from "@/lib/services/entitlements";
+import { featuresForUser } from "@/lib/billing";
 import { ProjectWorkspace, type Clip, type Job, type Moment, type Project } from "@/components/project-workspace";
 
 export const dynamic = "force-dynamic";
@@ -23,5 +25,10 @@ export default async function ProjectPage({ params }: Ctx) {
       const { payload_json, ...rest } = j;
       return { ...rest, payload };
     });
-  return <ProjectWorkspace initial={{ project: project as Project, moments, clips, jobs: jobs as Job[] }} />;
+  const account = {
+    credits: creditBalance(user.id),
+    freeUsed: hasUsedFreeClip(user.id),
+    features: featuresForUser(user.id),
+  };
+  return <ProjectWorkspace initial={{ project: project as Project, moments, clips, jobs: jobs as Job[], account }} />;
 }

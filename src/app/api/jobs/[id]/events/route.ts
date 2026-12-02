@@ -7,6 +7,10 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 type Ctx = { params: Promise<{ id: string }> };
 
+// 3 s entre leituras em vez de 1 s, com limite de vida da ligação.
+const INTERVALO_MS = 3000;
+const DURACAO_MAX_MS = 150_000;
+
 export async function GET(req: Request, { params }: Ctx) {
   try {
     const user = await requireUser();
@@ -16,22 +20,37 @@ export async function GET(req: Request, { params }: Ctx) {
 
     const encoder = new TextEncoder();
     let timer: ReturnType<typeof setInterval> | undefined;
+    let limite: ReturnType<typeof setTimeout> | undefined;
+    let fechado = false;
+
     const stream = new ReadableStream({
       start(controller) {
+        const encerrar = () => {
+          if (fechado) return;
+          fechado = true;
+          if (timer) clearInterval(timer);
+          if (limite) clearTimeout(limite);
+          try { controller.close(); } catch { /* já fechado */ }
+        };
         const enviar = () => {
           const atual = get<Job>("SELECT * FROM jobs WHERE id=? AND user_id=?", id, user.id);
-          if (!atual) { controller.close(); if (timer) clearInterval(timer); return; }
-          const Terminal = ["succeeded", "failed", "cancelled"].includes(atual.status);
+          if (!atual) { encerrar(); return; }
+          const terminal = ["succeeded", "failed", "cancelled"].includes(atual.status);
           controller.enqueue(encoder.encode(`data: ${JSON.stringify({
-            status: atual.status, progress: atual.progress, stage: atual.stage, error: atual.error, terminal: Terminal,
+            status: atual.status, progress: atual.progress, stage: atual.stage, error: atual.error, terminal,
           })}\n\n`));
-          if (Terminal) { controller.close(); if (timer) clearInterval(timer); }
+          if (terminal) encerrar();
         };
         enviar();
-        timer = setInterval(enviar, 1000);
-        req.signal.addEventListener("abort", () => { if (timer) clearInterval(timer); try { controller.close(); } catch {} });
+        timer = setInterval(enviar, INTERVALO_MS);
+        limite = setTimeout(encerrar, DURACAO_MAX_MS);
+        req.signal.addEventListener("abort", encerrar);
       },
-      cancel() { if (timer) clearInterval(timer); },
+      cancel() {
+        fechado = true;
+        if (timer) clearInterval(timer);
+        if (limite) clearTimeout(limite);
+      },
     });
     return new Response(stream, {
       headers: {

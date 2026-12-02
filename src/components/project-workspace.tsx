@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { api, post } from "@/lib/client/api";
+import { zipSync } from "fflate";
 import { Alert, Progress, Spinner, StatusBadge } from "@/components/ui";
 import { SUBTITLE_LANGUAGES } from "@/lib/ai/languages-client";
 import { VIDEO_FORMATS } from "@/lib/video/formats-client";
@@ -18,7 +19,8 @@ export type Clip = {
   format: string; subtitle_lang: string; status: string; is_unlocked: number; unlock_kind: string | null; storage_path: string | null;
 };
 export type Job = { id: string; type: string; status: string; progress: number; stage: string | null; error: string | null; created_at?: string; updated_at?: string; payload?: Record<string, unknown> };
-export type Detail = { project: Project; moments: Moment[]; clips: Clip[]; jobs: Job[] };
+export type Account = { credits: number; freeUsed: boolean; features: PlanFeatures | null };
+export type Detail = { project: Project; moments: Moment[]; clips: Clip[]; jobs: Job[]; account?: Account };
 export type PlanFeatures = {
   plan: { id: string; name: string };
   maxWidth: number;
@@ -49,9 +51,9 @@ export function ProjectWorkspace({ initial }: { initial: Detail }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [msg, setMsg] = useState("");
-  const [credits, setCredits] = useState(0);
-  const [freeUsed, setFreeUsed] = useState(false);
-  const [features, setFeatures] = useState<PlanFeatures | null>(null);
+  const [credits, setCredits] = useState(initial.account?.credits ?? 0);
+  const [freeUsed, setFreeUsed] = useState(initial.account?.freeUsed ?? false);
+  const [features, setFeatures] = useState<PlanFeatures | null>(initial.account?.features ?? null);
   const [modo, setModo] = useState<"escolher" | "auto" | "editar">("escolher");
   const [playerIndex, setPlayerIndex] = useState<number | null>(null);
   const [selecionados, setSelecionados] = useState<string[]>([]);
@@ -59,11 +61,18 @@ export function ProjectWorkspace({ initial }: { initial: Detail }) {
   const [agora, setAgora] = useState(Date.now());
 
   const load = useCallback(async () => {
-    const [d, a] = await Promise.all([
-      api<Detail>(`/api/projects/${initial.project.id}`),
-      api<{ credits: number; freeUsed: boolean; features: PlanFeatures }>("/api/account"),
-    ]);
-    setData(d); setCredits(a.credits); setFreeUsed(a.freeUsed); setFeatures(a.features);
+    // Uma única chamada: o endpoint do projeto já inclui o resumo da conta.
+    const d = await api<Detail>(`/api/projects/${initial.project.id}`);
+    setData(d);
+    if (d.account) {
+      setCredits(d.account.credits);
+      setFreeUsed(d.account.freeUsed);
+      setFeatures(d.account.features);
+    } else {
+      // Compatibilidade com deploys antigos que ainda não devolvem `account`.
+      const a = await api<Account>("/api/account");
+      setCredits(a.credits); setFreeUsed(a.freeUsed); setFeatures(a.features);
+    }
   }, [initial.project.id]);
 
   useEffect(() => { load().catch(() => {}); }, [load]);
@@ -87,24 +96,36 @@ export function ProjectWorkspace({ initial }: { initial: Detail }) {
     ? Math.max(0, Math.round((decorrido * (100 - progressoAtual)) / progressoAtual))
     : null;
 
+  // Progresso em tempo real por SSE. Se a ligação cair, usa um fallback LENTO
+  // (10 s e só com a tab visível) — nunca o polling de 1,5 s de antes.
   useEffect(() => {
     if (!jobAtivo) return;
     const es = new EventSource(`/api/jobs/${jobAtivo.id}/events`);
+    let fallback: ReturnType<typeof setInterval> | undefined;
+    const iniciarFallback = () => {
+      if (fallback !== undefined) return;
+      fallback = setInterval(() => {
+        if (document.visibilityState === "visible") load().catch(() => {});
+      }, 10000);
+    };
+    const pararFallback = () => {
+      if (fallback !== undefined) { clearInterval(fallback); fallback = undefined; }
+    };
     es.onmessage = (e) => {
       try {
         const ev = JSON.parse(e.data) as { progress: number; terminal: boolean };
         setLiveProgress(ev.progress);
-        if (ev.terminal) { es.close(); load().catch(() => {}); }
+        if (ev.terminal) { es.close(); pararFallback(); load().catch(() => {}); }
       } catch { /* ignorar */ }
     };
-    return () => es.close();
+    es.onerror = () => { es.close(); iniciarFallback(); };
+    const onVis = () => {
+      if (document.visibilityState === "visible" && es.readyState === EventSource.CLOSED) iniciarFallback();
+      else if (document.visibilityState !== "visible") pararFallback();
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => { es.close(); pararFallback(); document.removeEventListener("visibilitychange", onVis); };
   }, [jobAtivo?.id, load]);
-
-  useEffect(() => {
-    if (!processing) return;
-    const t = setInterval(() => load().catch(() => {}), 1500);
-    return () => clearInterval(t);
-  }, [processing, load]);
 
   async function generate() {
     setBusy(true); setError(""); setMsg("");
@@ -141,11 +162,21 @@ export function ProjectWorkspace({ initial }: { initial: Detail }) {
         credentials: "same-origin",
         body: JSON.stringify({ ids: selecionados }),
       });
-      if (!res.ok) {
-        const j = await res.json().catch(() => ({}));
+      const j = await res.json().catch(() => ({})) as {
+        ok?: boolean; data?: { urls: { name: string; url: string }[] }; error?: { message?: string };
+      };
+      if (!res.ok || !j.data?.urls) {
         throw new Error(j.error?.message ?? "Não foi possível preparar o download.");
       }
-      const blob = await res.blob();
+      // O ZIP é montado no browser: a Vercel só devolveu URLs assinadas.
+      const ficheiros: Record<string, Uint8Array> = {};
+      for (const item of j.data.urls) {
+        const r = await fetch(item.url, { credentials: "same-origin" });
+        if (!r.ok) throw new Error(`Falha ao descarregar ${item.name}.`);
+        ficheiros[item.name] = new Uint8Array(await r.arrayBuffer());
+      }
+      const zip = zipSync(ficheiros, { level: 1 });
+      const blob = new Blob([new Uint8Array(zip)], { type: "application/zip" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url; a.download = "lubacortes-cortes.zip"; a.click();

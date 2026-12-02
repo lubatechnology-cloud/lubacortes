@@ -7,7 +7,11 @@
   "functions": {
     "src/app/api/projects/route.ts": { "maxDuration": 60 },
     "src/app/api/projects/[id]/analyze/route.ts": { "maxDuration": 60 },
-    "src/app/api/clips/[id]/download/route.ts": { "maxDuration": 60 }
+    "src/app/api/clips/[id]/download/route.ts": { "maxDuration": 30 },
+    "src/app/api/clips/[id]/preview/route.ts": { "maxDuration": 30 },
+    "src/app/api/clips/[id]/thumbnail/route.ts": { "maxDuration": 30 },
+    "src/app/api/clips/download-selected/route.ts": { "maxDuration": 30 },
+    "src/app/api/jobs/[id]/events/route.ts": { "maxDuration": 60 }
   },
   "headers": [
     {

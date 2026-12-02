@@ -51,6 +51,41 @@ export async function enviarRemoto(caminho: string, dados: Buffer, contentType =
   return res.ok;
 }
 
+/**
+ * Cria uma URL assinada para leitura directa pelo browser.
+ * O vídeo NÃO passa pela função serverless: o browser descarrega do Storage.
+ * Devolve null quando o Storage não está configurado (dev local com ficheiros).
+ */
+export async function criarUrlDownload(caminho: string, expiresIn = 600): Promise<string | null> {
+  const c = base();
+  if (!c) return null;
+  const alvo = encodeURI(caminho).replace(/%2F/gi, "/");
+  try {
+    const res = await comRetry(() => fetch(`${c.url}/storage/v1/object/sign/${c.bucket}/${alvo}`, {
+      method: "POST",
+      headers: { ...headers(c.key), "Content-Type": "application/json" },
+      body: JSON.stringify({ expiresIn }),
+    }), 2);
+    if (!res.ok) {
+      console.warn(`[storage] falha ao assinar ${caminho}: HTTP ${res.status}`);
+      return null;
+    }
+    const data = await res.json() as { signedURL?: string; signedUrl?: string; url?: string; token?: string };
+    const rel = data.signedURL ?? data.signedUrl ?? data.url;
+    if (rel) {
+      if (/^https?:\/\//i.test(rel)) return rel;
+      if (rel.startsWith("/storage/v1")) return `${c.url}${rel}`;
+      if (rel.startsWith("/object")) return `${c.url}/storage/v1${rel}`;
+      return `${c.url}${rel.startsWith("/") ? "" : "/"}${rel}`;
+    }
+    if (data.token) return `${c.url}/storage/v1/object/sign/${c.bucket}/${alvo}?token=${data.token}`;
+    return null;
+  } catch (e) {
+    console.warn("[storage] assinatura falhou:", (e as Error).message);
+    return null;
+  }
+}
+
 /** Descarga um objecto do bucket (servidor/worker). */
 export async function descarregarRemoto(caminho: string): Promise<Buffer | null> {
   const c = base();

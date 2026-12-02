@@ -2,13 +2,13 @@
 
 import { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { post } from "@/lib/client/api";
+import { safeNext } from "@/lib/client/next";
 import { Alert, Spinner } from "@/components/ui";
 import { GoogleButton } from "@/components/google-button";
 
 function LoginInner() {
-  const router = useRouter();
   const params = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -20,8 +20,7 @@ function LoginInner() {
     setError(""); setLoading(true);
     try {
       await post("/api/auth/login", { email, password });
-      router.push(params.get("next") || "/dashboard");
-      router.refresh();
+      window.location.assign(safeNext(params.get("next")));
     } catch (err) {
       setError((err as Error).message);
     } finally { setLoading(false); }

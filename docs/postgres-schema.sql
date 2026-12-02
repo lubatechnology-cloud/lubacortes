@@ -141,6 +141,7 @@ CREATE TABLE IF NOT EXISTS clips (
   style_preset TEXT NOT NULL DEFAULT 'padrao',
   intro_path TEXT,
   outro_path TEXT,
+  logo_path TEXT,
   hashtags TEXT NOT NULL DEFAULT '',
   cta TEXT NOT NULL DEFAULT '',
   status TEXT NOT NULL DEFAULT 'queued'
@@ -177,9 +178,12 @@ CREATE TABLE IF NOT EXISTS brands (
   owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   name TEXT NOT NULL,
   logo_path TEXT,
+  logo_remote_path TEXT,
   subtitle_style_json TEXT NOT NULL DEFAULT '{}',
   intro_path TEXT,
+  intro_remote_path TEXT,
   outro_path TEXT,
+  outro_remote_path TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
@@ -403,4 +407,16 @@ CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value_json TEXT NOT NULL,
   updated_at TEXT NOT NULL
+);
+
+-- Pedidos de contacto da landing page (funil de vendas).
+CREATE TABLE IF NOT EXISTS leads (
+  id TEXT PRIMARY KEY,
+  nome TEXT NOT NULL,
+  contacto TEXT NOT NULL,
+  interesse TEXT,
+  mensagem TEXT,
+  origem TEXT NOT NULL DEFAULT 'site',
+  status TEXT NOT NULL DEFAULT 'novo',
+  created_at TEXT NOT NULL
 );

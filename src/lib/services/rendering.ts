@@ -2,7 +2,7 @@ import path from "node:path";
 import fs from "node:fs";
 import { all, get, nowIso, run, uid } from "../db";
 import { progress } from "../queue";
-import { statStorage, storagePath } from "../storage";
+import { statStorage, storagePath, writeStorage } from "../storage";
 import { buildAss, DEFAULT_SUBTITLE_STYLE, STYLE_PRESETS, type SubtitleStyle } from "../video/subtitles";
 import { extractThumbnail, probe } from "../video/ffmpeg";
 import { renderClip } from "../video/render";
@@ -12,7 +12,7 @@ import type { Job } from "../queue";
 import { featuresForUser, recordCost, shouldWatermark } from "../billing";
 import { concatVideos } from "../video/ffmpeg";
 import { ensureLocalSource } from "./source";
-import { enviarRemoto } from "../storage-remote";
+import { descarregarRemoto, enviarRemoto } from "../storage-remote";
 
 type ClipRow = {
   id: string;
@@ -27,12 +27,23 @@ type ClipRow = {
   style_preset: string;
   intro_path: string | null;
   outro_path: string | null;
+  logo_path: string | null;
   storage_path: string | null;
   focus_x: number | null;
   focus_y: number | null;
 };
 
 type SubtitleSegment = { start: number; end: number; text: string; source?: string; words?: { start: number; end: number; text: string }[] };
+
+/** Assets de marca guardados no Storage são trazidos para o filesystem do worker. */
+async function ensureLocalAsset(rel: string | null): Promise<string | null> {
+  if (!rel) return null;
+  if (statStorage(rel)) return storagePath(rel);
+  const dados = await descarregarRemoto(rel);
+  if (!dados) return null;
+  writeStorage(rel, dados);
+  return storagePath(rel);
+}
 
 function saveSubtitles(clipId: string, segments: SubtitleSegment[]) {
   run("DELETE FROM subtitle_segments WHERE clip_id=?", clipId);
@@ -195,6 +206,7 @@ export async function runRenderJob(job: Job) {
   const feat = featuresForUser(job.user_id);
   const mainRel = path.posix.join(relDir, `${clip.id}_main.mp4`);
   const mainAbs = storagePath(mainRel);
+  const logoPath = await ensureLocalAsset(clip.logo_path);
   await renderClip({
     input: video,
     output: mainAbs,
@@ -207,14 +219,17 @@ export async function runRenderJob(job: Job) {
     subtitlePath: translated.length ? assAbs : undefined,
     focus: focus.samples,
     watermark: shouldWatermark(job.user_id),
+    watermarkLogoPath: logoPath ?? undefined,
     onProgress: (p) => progress(job.id, 20 + p.pct * 0.72, "a_renderizar"),
   });
 
   // Introdução e encerramento personalizados (planos com branding).
   const parts: string[] = [];
-  if (clip.intro_path && statStorage(clip.intro_path)) parts.push(storagePath(clip.intro_path));
+  const intro = await ensureLocalAsset(clip.intro_path);
+  const outro = await ensureLocalAsset(clip.outro_path);
+  if (intro) parts.push(intro);
   parts.push(mainAbs);
-  if (clip.outro_path && statStorage(clip.outro_path)) parts.push(storagePath(clip.outro_path));
+  if (outro) parts.push(outro);
   if (parts.length > 1) await concatVideos(parts, outAbs);
   else fs.copyFileSync(mainAbs, outAbs);
   fs.rmSync(mainAbs, { force: true });

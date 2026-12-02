@@ -20,10 +20,16 @@ function loadEnv(file: string): Record<string, string> {
   return out;
 }
 
-const env = { ...loadEnv(path.join(process.cwd(), ".env.vercel.local")), ...process.env } as Record<string, string | undefined>;
+// keys.txt é usado pelo script de deploy para popular a Vercel; lê-lo aqui permite
+// validar localmente sem revelar valores (process.env mantém precedência).
+const env = {
+  ...loadEnv(path.join(process.cwd(), "keys.txt")),
+  ...loadEnv(path.join(process.cwd(), ".env.vercel.local")),
+  ...process.env,
+} as Record<string, string | undefined>;
 const required = [
   "APP_URL", "APP_SECRET", "DATABASE_URL", "SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY",
-  "SUPABASE_STORAGE_BUCKET", "WORKER_URL", "WORKER_API_TOKEN",
+  "SUPABASE_STORAGE_BUCKET", "WORKER_API_TOKEN",
   "PAYMENT_TEST_CONFIRM_TOKEN", "PAYMENT_WEBHOOK_SECRET",
 ];
 // A chave de IA depende do provedor escolhido: Groq (gratuito) ou OpenAI (pago).
@@ -33,7 +39,8 @@ const needsGroq = [transcription, translation].includes("groq");
 const needsOpenAI = [transcription, translation].includes("openai");
 if (needsGroq) required.push("GROQ_API_KEY");
 if (needsOpenAI) required.push("OPENAI_API_KEY");
-const recommended = ["SMTP_URL", "NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY", "WATERMARK_FONT_PATH"];
+// O worker liga-se directamente à mesma BD; WORKER_URL não é consumido pela web.
+const recommended = ["SMTP_URL", "NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY", "WATERMARK_FONT_PATH", "WORKER_URL"];
 
 let missing = 0;
 console.log("Lubacortes — verificação de configuração para Vercel\n");

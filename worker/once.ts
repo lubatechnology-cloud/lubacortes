@@ -2,6 +2,7 @@ import { config } from "../src/lib/config";
 import { getDb, nowIso, uid } from "../src/lib/db";
 import { claim, complete, failJob, progress, recoverStaleJobs, type Job } from "../src/lib/queue";
 import { runAnalyzeJob } from "../src/lib/services/analysis";
+import { runImportJob } from "../src/lib/services/import";
 import { runRenderJob } from "../src/lib/services/rendering";
 import { expireOldPayments } from "../src/lib/services/payments";
 import { processDuePublications } from "../src/lib/services/publications";
@@ -12,9 +13,11 @@ const MAX_JOBS = Number(process.env.GHA_MAX_JOBS || 8);
 
 async function dispatch(job: Job) {
   switch (job.type) {
+    case "import": return runImportJob(job);
     case "analyze": return runAnalyzeJob(job);
     case "render": return runRenderJob(job);
     case "translate": return { skipped: true };
+    default: return { skipped: true };
   }
 }
 

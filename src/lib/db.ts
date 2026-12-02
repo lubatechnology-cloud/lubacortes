@@ -41,9 +41,24 @@ const PG_BRIDGE = `
 })();
 `;
 
+/** Cache muito curto de leituras: evita spawn repetido do bridge em isolates quentes. */
+const CACHE_MS = 1000;
+const cacheLeitura = new Map<string, { expira: number; valor: unknown }>();
+const TABELAS_VOLATEIS = /\b(jobs|sessions|email_tokens|processing_errors|payments|clips|users|projects|usage_periods|minute_ledger|moments|subtitle_segments)\b/i;
+
+function chaveCache(sql: string, params: unknown[]): string {
+  return sql + "|" + JSON.stringify(params);
+}
+
+function limparCache(): void {
+  if (cacheLeitura.size < 300) return;
+  const agora = Date.now();
+  for (const [k, v] of cacheLeitura) if (v.expira < agora) cacheLeitura.delete(k);
+}
+
 function pgQuery<T>(sql: string, params: unknown[]): { rows: T[]; rowCount: number } {
   let ultimo: unknown;
-  for (let tentativa = 0; tentativa < 3; tentativa++) {
+  for (let tentativa = 0; tentativa < 2; tentativa++) {
     try {
       const raw = execFileSync(process.execPath, ["-e", PG_BRIDGE], {
         input: JSON.stringify({
@@ -61,7 +76,8 @@ function pgQuery<T>(sql: string, params: unknown[]): { rows: T[]; rowCount: numb
       return out;
     } catch (e) {
       ultimo = e;
-      if (tentativa < 2) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 600 * (tentativa + 1));
+      // Sem Atomics.wait: bloquear o event loop dentro de uma função serverless
+      // aumenta a duração cobrada. A segunda tentativa é imediata.
     }
   }
   throw ultimo;
@@ -118,6 +134,10 @@ function migrate(db: Database.Database) {
   addColumnIfMissing(db, "clips", "style_preset", "TEXT NOT NULL DEFAULT 'padrao'");
   addColumnIfMissing(db, "clips", "intro_path", "TEXT");
   addColumnIfMissing(db, "clips", "outro_path", "TEXT");
+  addColumnIfMissing(db, "clips", "logo_path", "TEXT");
+  addColumnIfMissing(db, "brands", "logo_remote_path", "TEXT");
+  addColumnIfMissing(db, "brands", "intro_remote_path", "TEXT");
+  addColumnIfMissing(db, "brands", "outro_remote_path", "TEXT");
   addColumnIfMissing(db, "payments", "kind", "TEXT NOT NULL DEFAULT 'credits'");
   addColumnIfMissing(db, "payments", "reference_id", "TEXT");
   addColumnIfMissing(db, "payments", "period_months", "INTEGER NOT NULL DEFAULT 1");
@@ -236,7 +256,18 @@ export function all<T = Record<string, unknown>>(
   sql: string,
   ...params: unknown[]
 ): T[] {
-  if (usePostgres()) return pgQuery<T>(sql, params).rows;
+  if (usePostgres()) {
+    if (/^\s*SELECT/i.test(sql) && !TABELAS_VOLATEIS.test(sql)) {
+      const k = chaveCache(sql, params);
+      const hit = cacheLeitura.get(k);
+      if (hit && hit.expira > Date.now()) return hit.valor as T[];
+      const rows = pgQuery<T>(sql, params).rows;
+      limparCache();
+      cacheLeitura.set(k, { expira: Date.now() + CACHE_MS, valor: rows });
+      return rows;
+    }
+    return pgQuery<T>(sql, params).rows;
+  }
   return getDb().prepare(sql).all(...params) as T[];
 }
 
@@ -244,7 +275,18 @@ export function get<T = Record<string, unknown>>(
   sql: string,
   ...params: unknown[]
 ): T | undefined {
-  if (usePostgres()) return pgQuery<T>(sql, params).rows[0];
+  if (usePostgres()) {
+    if (/^\s*SELECT/i.test(sql) && !TABELAS_VOLATEIS.test(sql)) {
+      const k = chaveCache(sql, params);
+      const hit = cacheLeitura.get(k);
+      if (hit && hit.expira > Date.now()) return (hit.valor as T[])[0];
+      const rows = pgQuery<T>(sql, params).rows;
+      limparCache();
+      cacheLeitura.set(k, { expira: Date.now() + CACHE_MS, valor: rows });
+      return rows[0];
+    }
+    return pgQuery<T>(sql, params).rows[0];
+  }
   return getDb().prepare(sql).get(...params) as T | undefined;
 }
 

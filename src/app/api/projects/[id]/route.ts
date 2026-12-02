@@ -2,6 +2,8 @@ import { requireUser } from "@/lib/auth";
 import { all, get } from "@/lib/db";
 import { ApiError, fail, ok } from "@/lib/http";
 import { deleteProject, getProject } from "@/lib/services/projects";
+import { creditBalance, hasUsedFreeClip } from "@/lib/services/entitlements";
+import { featuresForUser } from "@/lib/billing";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +24,13 @@ export async function GET(_req: Request, { params }: Ctx) {
         const { payload_json, ...rest } = j;
         return { ...rest, payload };
       });
-    return ok({ project, moments, clips, jobs });
+    // O mesmo payload do /api/account vem junto: o frontend faz 1 chamada em vez de 2.
+    const account = {
+      credits: creditBalance(user.id),
+      freeUsed: hasUsedFreeClip(user.id),
+      features: featuresForUser(user.id),
+    };
+    return ok({ project, moments, clips, jobs, account });
   } catch (e) {
     return fail(e);
   }

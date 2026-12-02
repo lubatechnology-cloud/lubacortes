@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { currentUser } from "@/lib/auth";
 import { HeroForm } from "@/components/hero-form";
+import { LeadForm } from "@/components/lead-form";
 import { EditorAnimation } from "@/components/editor-animation";
 import { SocialLogos } from "@/components/social-logos";
 import { Logo, ThemeToggle } from "@/components/ui";
@@ -118,6 +119,17 @@ export default async function Home() {
               <p className="mt-1 text-sm muted">{d}</p>
             </div>
           ))}
+        </div>
+      </section>
+
+      <section id="contacto" className="mx-auto max-w-4xl px-5 py-16">
+        <div className="card p-6 sm:p-10">
+          <div className="mb-6 text-center">
+            <span className="badge bg-cyan-500/10 text-cyan-500">Fale connosco</span>
+            <h2 className="mt-3 text-3xl font-extrabold sm:text-4xl">Quer cortes para o seu negócio?</h2>
+            <p className="mt-2 text-sm muted">Deixe o seu contacto e o plano que lhe interessa. Respondemos pelo WhatsApp.</p>
+          </div>
+          <LeadForm />
         </div>
       </section>
 

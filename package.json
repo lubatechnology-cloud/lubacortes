@@ -23,7 +23,7 @@
     "@huggingface/transformers": "^3.7.0",
     "@sentry/node": "^11.16.0",
     "better-sqlite3": "^12.4.1",
-    "fflate": "^0.8.2",
+    "fflate": "^0.8.3",
     "ffmpeg-static": "^5.3.0",
     "ffprobe-static": "^3.1.0",
     "lucide-react": "^0.468.0",
@@ -35,7 +35,11 @@
     "react-dom": "^19.0.0",
     "react-icons": "^5.7.0",
     "youtube-dl-exec": "^3.1.19",
-    "zod": "^3.24.1"
+    "zod": "^4.6.7"
+  },
+  "overrides": {
+    "postcss": "$postcss",
+    "sharp": "0.35.6"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
@@ -48,11 +52,12 @@
     "autoprefixer": "^10.4.20",
     "concurrently": "^9.1.0",
     "libsodium-wrappers": "^0.8.4",
-    "postcss": "^8.4.49",
+    "postcss": "^8.5.34",
     "tailwindcss": "^3.4.17",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",
-    "vitest": "^2.1.8"
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
   },
   "allowScripts": {
     "better-sqlite3@12.11.1": true,

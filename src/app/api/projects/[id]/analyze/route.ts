@@ -9,7 +9,7 @@ import { assertAutofocusAllowed, assertFormatAllowed, featuresForUser } from "@/
 const schema = z.object({
   subtitleLang: z.enum(SUBTITLE_LANGUAGES.map((l) => l.code) as [string, ...string[]]).default("pt"),
   formatId: z.enum(VIDEO_FORMATS.map((f) => f.id) as [string, ...string[]]).default("reels"),
-  style: z.record(z.unknown()).optional(),
+  style: z.record(z.string(), z.unknown()).optional(),
   maxClips: z.number().int().min(1).max(12).optional(),
   autofocusMode: z.enum(["center", "model", "manual"]).optional(),
   manualFocus: z.object({
@@ -18,7 +18,7 @@ const schema = z.object({
   }).optional(),
   groupFocus: z.boolean().optional(),
   stylePreset: z.string().max(40).optional(),
-}).default({});
+});
 
 type Ctx = { params: Promise<{ id: string }> };
 

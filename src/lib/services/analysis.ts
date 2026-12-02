@@ -13,6 +13,7 @@ import { chargeInputMinutes, featuresForUser, recordCost, reserveExports } from 
 import { baixarYouTube } from "../video/youtube-download";
 import type { Job } from "../queue";
 import type { Project } from "./projects";
+import { brandAssetsForUser } from "./brands";
 
 export async function runAnalyzeJob(job: Job) {
   const payload = JSON.parse(job.payload_json) as {
@@ -151,6 +152,7 @@ export async function runAnalyzeJob(job: Job) {
     groupFocus: Boolean(payload.groupFocus),
   };
   const sug = suggestions(formatId, moments[0].title);
+  const marca = brandAssetsForUser(job.user_id);
 
   for (const m of exportedMoments) {
     const now = nowIso();
@@ -162,10 +164,10 @@ export async function runAnalyzeJob(job: Job) {
     const clipId = uid("clip_");
     const s = suggestions(formatId, m.title);
     run(
-      "INSERT INTO clips (id, project_id, user_id, moment_id, title, description, start_sec, end_sec, duration, format, subtitle_lang, style_json, style_preset, hashtags, cta, status, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'queued',?,?)",
+      "INSERT INTO clips (id, project_id, user_id, moment_id, title, description, start_sec, end_sec, duration, format, subtitle_lang, style_json, style_preset, hashtags, cta, intro_path, outro_path, logo_path, status, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'queued',?,?)",
       clipId, project.id, job.user_id, momentId, s.title, s.description, m.startSec, m.endSec,
       Number((m.endSec - m.startSec).toFixed(2)), formatId, subtitleLang, JSON.stringify(style),
-      String(style.stylePreset ?? "padrao"), s.hashtags, s.cta, now, now,
+      String(style.stylePreset ?? "padrao"), s.hashtags, s.cta, marca.intro, marca.outro, marca.logo, now, now,
     );
     enqueue(
       "render",

@@ -1,6 +1,7 @@
 import { all, get, getDb, nowIso, run, uid } from "./db";
+import { refundExport } from "./billing";
 
-export type JobType = "analyze" | "render" | "translate";
+export type JobType = "analyze" | "render" | "translate" | "import";
 export type JobStatus = "queued" | "running" | "succeeded" | "failed" | "cancelled";
 
 export type Job = {
@@ -126,6 +127,10 @@ export function failJob(jobId: string, error: string, projectId?: string | null,
       const payload = JSON.parse(job.payload_json || "{}") as { clipId?: string };
       if (payload.clipId) {
         run("UPDATE clips SET status='failed', error=?, updated_at=? WHERE id=?", error.slice(0, 4000), now, payload.clipId);
+        // A exportação foi reservada na análise: se o render falha definitivamente,
+        // devolvemos o corte ao saldo do utilizador.
+        const pid = projectId ?? job.project_id;
+        if (pid) refundExport(userId ?? job.user_id, pid);
       }
     }
   }

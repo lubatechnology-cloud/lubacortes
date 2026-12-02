@@ -99,6 +99,12 @@ nem renderização de vídeo em funções serverless). Ver `docs/VERCEL.md` para
 passo a passo, `docs/postgres-schema.sql` para o Supabase e `Dockerfile.worker` para o
 worker. Validar variáveis com `npm run check:deploy` (não revela segredos).
 
+A app foi endurecida contra pausas por **Fair Use**: sem polling rápido, sem vídeo a
+passar pelas funções (URLs assinadas do Storage), importação e FFmpeg no worker e
+limites explícitos de duração das funções. O worker gratuito corre em GitHub Actions
+(`*.github/workflows/worker.yml`) a cada 5 min — ver o aviso sobre minutos gratuitos
+em `docs/VERCEL.md` se o repositório for privado.
+
 ## Estrutura
 
 Ver `docs/ARQUITECTURA.md`. O logótipo oficial está em `public/logo.png`; o símbolo
@@ -124,5 +130,7 @@ simplificado (favicon) em `public/icon.svg`.
 - [x] Várias marcas e membros, logótipos e intro/encerramento personalizados
 - [x] Exportação em lote e prioridade de processamento
 - [x] Agendamento de publicações em modo TESTE (sem integração real)
+- [x] Captura de leads na landing page (`POST /api/leads`, tabela `leads`, honeypot anti-bot)
+      com reencaminhamento opcional para a automação de vendas via `LEADS_WEBHOOK_URL`
 - [ ] Transcrição/tradução/autofoco por modelo — dependem de credenciais configuradas
       (ver adaptadores em `src/lib/ai` e `src/lib/video/focus.ts`)

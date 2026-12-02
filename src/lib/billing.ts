@@ -145,12 +145,17 @@ export function ensurePeriod(userId: string): { planId: string; periodStart: str
   if (!user) throw new ApiError(404, "Utilizador não encontrado.", "not_found");
   const { start, end } = monthBounds();
   let planId = user.plan_id || "plan_free";
-  const expired = !user.plan_period_start || user.plan_period_start < start;
-  if (expired) {
-    // Renovação de período sem débito automático.
-    if (!user.auto_renew && planId !== "plan_free") planId = "plan_free";
-    run("UPDATE users SET plan_id=?, plan_period_start=?, plan_period_end=?, plan_status='active', updated_at=? WHERE id=?",
-      planId, start, end, nowIso(), userId);
+  // Um plano pago continua válido até plan_period_end (mesmo que o utilizador
+  // tenha pago 2, 3 ou 12 meses). Só volta a GRATUITO quando esse prazo termina.
+  const fimPlano = user.plan_period_end ? new Date(user.plan_period_end).getTime() : 0;
+  const planoValido = planId !== "plan_free" && (Boolean(user.auto_renew) || fimPlano > Date.now());
+  if (!planoValido) planId = "plan_free";
+  const expiradoAgora = !planoValido && user.plan_id !== "plan_free";
+  const novoPeriodo = !user.plan_period_start || user.plan_period_start < start;
+  if (expiradoAgora || novoPeriodo) {
+    run("UPDATE users SET plan_id=?, plan_period_start=?, plan_period_end=?, plan_status=?, updated_at=? WHERE id=?",
+      planId, start, planId === "plan_free" ? end : (user.plan_period_end ?? end),
+      expiradoAgora ? "expired" : "active", nowIso(), userId);
   }
   run(
     "INSERT INTO usage_periods (id,user_id,period_start,period_end,plan_id,created_at) VALUES (?,?,?,?,?,?) ON CONFLICT(user_id,period_start) DO NOTHING",
