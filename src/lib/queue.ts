@@ -1,5 +1,6 @@
 import { all, get, getDb, nowIso, run, uid } from "./db";
 import { refundExport } from "./billing";
+import { dispatchWorker } from "./dispatch";
 
 export type JobType = "analyze" | "render" | "translate" | "import";
 export type JobStatus = "queued" | "running" | "succeeded" | "failed" | "cancelled";
@@ -44,6 +45,8 @@ export function enqueue(
     now,
     now,
   );
+  // Arranca o worker no GitHub Actions para processar a tarefa já agora.
+  dispatchWorker();
   return id;
 }
 

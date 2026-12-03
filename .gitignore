@@ -26,3 +26,6 @@ next-env.d.ts
 .vercel
 .env*
 tmp-test/
+
+*.log
+*-out.txt
