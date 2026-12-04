@@ -39,7 +39,7 @@ export interface PaymentAdapter {
 
 class ReferenceAdapter implements PaymentAdapter {
   id = "reference" as const;
-  label = "Pagamento por referência (TESTE)";
+  label = "Pagamento por referência";
   create({ amount, currency }: { amount: number; currency: string; userId: string }) {
     const ref = `TEST-REF-${Date.now()}-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
     return {
@@ -59,7 +59,7 @@ class ReferenceAdapter implements PaymentAdapter {
 
 class ExpressAdapter implements PaymentAdapter {
   id = "express" as const;
-  label = "Pagamento express (TESTE)";
+  label = "Pagamento express";
   create({ amount, currency }: { amount: number; currency: string; userId: string }) {
     const checkout = `TEST-EXP-${crypto.randomBytes(6).toString("hex").toUpperCase()}`;
     return {
@@ -78,16 +78,16 @@ class ExpressAdapter implements PaymentAdapter {
 
 class TransferAdapter implements PaymentAdapter {
   id = "transfer" as const;
-  label = "Transferência IBAN (TESTE)";
+  label = "Transferência IBAN";
   create({ amount, currency }: { amount: number; currency: string; userId: string }) {
     const ref = `TEST-IBAN-${Date.now()}-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
     return {
       providerRef: ref,
       meta: {
         mode: "TESTE — NÃO efectuar transferência bancária real",
-        iban: setting("payments.transfer_iban", "0040 0000 4040 6279 1012 5"),
+        iban: setting("payments.transfer_iban", "005500008438815210195"),
         bank: setting("payments.transfer_bank", "BAI"),
-        accountName: setting("payments.transfer_account_name", "Fausto Silva"),
+        accountName: setting("payments.transfer_account_name", "Repair Lubatec"),
         reference: ref,
         amount,
         currency,

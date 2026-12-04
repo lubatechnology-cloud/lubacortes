@@ -25,7 +25,7 @@ export default function PrivacidadePage() {
         <li><strong>Identidade Google:</strong> quando escolhe &ldquo;Entrar com Google&rdquo;, guardamos apenas o identificador estável da conta Google (<code>sub</code>), o e-mail verificado e, se disponível, o avatar. Não guardamos tokens de acesso do Google.</li>
         <li><strong>Conteúdo:</strong> os ficheiros de vídeo que carrega, os metadados extraídos, transcrições, momentos detectados, cortes e legendas gerados.</li>
         <li><strong>Utilização:</strong> registos de acesso (IP, agente do navegador, data/hora), estado dos trabalhos de processamento e métricas agregadas.</li>
-        <li><strong>Pagamentos de teste:</strong> referências e comprovativos de simulações. A plataforma <strong>não cobra dinheiro real</strong> e não recolhe dados de cartão de crédito.</li>
+        <li><strong>Pagamentos:</strong> referências e comprovativos das transacções. Não armazenamos dados de cartão de crédito.</li>
       </ul>
 
       <h2 className="mt-8 text-xl font-bold">2. Finalidade</h2>

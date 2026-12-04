@@ -105,6 +105,28 @@ export function ClipEditor({ clipId, onClose, onSaved }: { clipId: string; onClo
             )}
           </div>
 
+          <div>
+            <label className="label">Estilo de legenda</label>
+            <select className="input !py-2 !text-xs" value={style.stylePreset ?? style.template ?? "opus"}
+              onChange={(e) => {
+                const presetId = e.target.value;
+                const presets: Record<string, Record<string, unknown>> = {
+                  opus: { fontSize: 68, primaryColor: "#FFFFFF", highlightColor: "#FFE500", bold: true, outline: 6, karaoke: true, animation: "fade" },
+                  karaoke: { fontSize: 72, primaryColor: "#FFFFFF", highlightColor: "#22D3EE", bold: true, outline: 6, karaoke: true, animation: "pop" },
+                  minimo: { fontSize: 58, primaryColor: "#FFFFFF", highlightColor: "#FFFFFF", bold: true, outline: 4, karaoke: false, animation: "fade" },
+                  noticias: { fontSize: 54, primaryColor: "#FFFFFF", highlightColor: "#F8FAFC", bold: false, outline: 3, karaoke: false, animation: "none" },
+                  premium: { fontSize: 74, primaryColor: "#FFFFFF", highlightColor: "#FFE500", bold: true, outline: 6, karaoke: true, animation: "pop", boxed: true, progressBar: true, titleBar: true },
+                };
+                setStyle({ ...style, stylePreset: presetId, template: presetId, ...(presets[presetId] ?? {}) });
+              }}>
+              <option value="opus">Opus (profissional)</option>
+              <option value="karaoke">Karaoke (dinâmico)</option>
+              <option value="minimo">Mínimo (simples)</option>
+              <option value="noticias">Notícias (clean)</option>
+              <option value="premium">Premium (com caixa e barra)</option>
+            </select>
+          </div>
+
           <div className="grid gap-3 sm:grid-cols-3">
             <div><label className="label">Fonte</label><input className="input !py-2 !text-xs" value={style.font ?? "Arial"} onChange={(e) => setStyle({ ...style, font: e.target.value })} /></div>
             <div><label className="label">Tamanho</label><input className="input !py-2 !text-xs" type="number" min={12} max={120} value={style.fontSize ?? 48} onChange={(e) => setStyle({ ...style, fontSize: Number(e.target.value) })} /></div>

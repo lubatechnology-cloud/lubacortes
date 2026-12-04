@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { api, post } from "@/lib/client/api";
 import { zipSync } from "fflate";
@@ -59,6 +59,8 @@ export function ProjectWorkspace({ initial }: { initial: Detail }) {
   const [selecionados, setSelecionados] = useState<string[]>([]);
   const [aDescarregar, setADescarregar] = useState(false);
   const [agora, setAgora] = useState(Date.now());
+  const cortesRef = useRef<HTMLDivElement>(null);
+  const processamentoRef = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
     // Uma única chamada: o endpoint do projeto já inclui o resumo da conta.
@@ -79,6 +81,16 @@ export function ProjectWorkspace({ initial }: { initial: Detail }) {
 
   const processing = data.project.status === "importing" || data.project.status === "analyzing" ||
     data.clips.some((c) => c.status === "queued" || c.status === "rendering");
+
+  // Quando começa a gerar cortes, desce para a área de processamento.
+  useEffect(() => {
+    if (processing) processamentoRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [processing]);
+  // Quando aparecem cortes prontos, desce para a grelha de cortes.
+  useEffect(() => {
+    if (data.clips.length > 0) cortesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [data.clips.length]);
+
   const [liveProgress, setLiveProgress] = useState<number | null>(null);
   const jobAtivo = data.jobs.find((j) => ["queued", "running"].includes(j.status));
 
@@ -321,7 +333,7 @@ export function ProjectWorkspace({ initial }: { initial: Detail }) {
       )}
 
       {processing && (
-        <div className="card p-6">
+        <div className="card p-6" ref={processamentoRef}>
           <div className="mb-4 flex items-center gap-3">
             {analyzeJob?.status === "failed" ? <RefreshCw size={20} className="text-rose-400" /> : <Loader2 size={20} className="animate-spin text-blue-500" />}
             <div><h2 className="font-bold">A processar o seu vídeo</h2>
@@ -372,7 +384,7 @@ export function ProjectWorkspace({ initial }: { initial: Detail }) {
       )}
 
       {data.clips.length > 0 && (
-        <div>
+        <div ref={cortesRef}>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg font-bold">Cortes gerados <span className="text-sm muted">({data.clips.length})</span></h2>
             <div className="flex flex-wrap items-center gap-2">

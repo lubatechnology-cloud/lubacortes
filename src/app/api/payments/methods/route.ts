@@ -21,9 +21,9 @@ export async function GET() {
         currency: setting("pricing.currency", "AOA"),
       },
       transfer: {
-        iban: setting("payments.transfer_iban", "0040 0000 4040 6279 1012 5"),
+        iban: setting("payments.transfer_iban", "005500008438815210195"),
         bank: setting("payments.transfer_bank", "BAI"),
-        accountName: setting("payments.transfer_account_name", "Fausto Silva"),
+        accountName: setting("payments.transfer_account_name", "Repair Lubatec"),
       },
       creditsPerPurchase: setting("pricing.credits_per_purchase", 3),
       notice: "Referência/Express/Transferência são simulações; Kursinha efectua cobrança real em Kz.",

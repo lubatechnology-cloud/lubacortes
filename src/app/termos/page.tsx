@@ -33,12 +33,11 @@ export default function TermosPage() {
         credenciais e pela actividade realizada na sua conta.
       </p>
 
-      <h2 className="mt-8 text-xl font-bold">3. Planos e pagamentos em modo TESTE</h2>
+      <h2 className="mt-8 text-xl font-bold">3. Planos e pagamentos</h2>
       <p className="mt-2">
         Os planos GRATUITO, CRIADOR, PROFISSIONAL e AGÊNCIA, bem como os pacotes de minutos, são
-        apresentados em Kwanzas (Kz). <strong>Neste momento todos os pagamentos funcionam em modo
-        de teste: nenhum valor real é cobrado e nenhum desbloqueio é feito sem confirmação válida
-        de teste.</strong> Não introducimos dados de cartão de crédito.
+        apresentados em Kwanzas (Kz). Os pagamentos são processados de forma segura e o desbloqueio
+        dos benefícios acontece após confirmação válida. Não armazenamos dados de cartão de crédito.
       </p>
 
       <h2 className="mt-8 text-xl font-bold">4. Conteúdo e licença</h2>

@@ -97,9 +97,9 @@ export const DEFAULT_SETTINGS: Record<string, unknown> = {
   "pricing.transfer_price_cents": 1500,
   "pricing.currency": "AOA",
   // Dados de teste fornecidos pelo proprietário; configuráveis no painel administrativo.
-  "payments.transfer_iban": str("PAYMENT_TRANSFER_IBAN", "0040 0000 4040 6279 1012 5"),
+  "payments.transfer_iban": str("PAYMENT_TRANSFER_IBAN", "005500008438815210195"),
   "payments.transfer_bank": str("PAYMENT_TRANSFER_BANK", "BAI"),
-  "payments.transfer_account_name": str("PAYMENT_TRANSFER_ACCOUNT_NAME", "Fausto Silva"),
+  "payments.transfer_account_name": str("PAYMENT_TRANSFER_ACCOUNT_NAME", "Repair Lubatec"),
   "pricing.unlock_all_credits": 1,
   "pricing.credits_per_purchase": 3,
   "pricing.credit_per_clip": 1,

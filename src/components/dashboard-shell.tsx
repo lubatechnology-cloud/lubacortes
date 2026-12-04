@@ -61,7 +61,7 @@ export function DashboardShell({ user, children }: { user: { name: string; email
         <header className="sticky top-0 z-20 flex items-center gap-3 border-b px-5 py-3 backdrop-blur" style={{ background: "color-mix(in srgb, var(--bg) 85%, transparent)", borderColor: "var(--border)" }}>
           <button className="lg:hidden" onClick={() => setOpen(true)}><Menu size={22} /></button>
           <span className="text-sm font-semibold">Lubacortes</span>
-          <span className="badge ml-auto bg-cyan-500/10 text-cyan-500">Modo teste</span>
+          <span className="badge ml-auto bg-cyan-500/10 text-cyan-500">Lubacortes</span>
         </header>
         <main className="mx-auto max-w-7xl p-5 sm:p-7">{children}</main>
       </div>

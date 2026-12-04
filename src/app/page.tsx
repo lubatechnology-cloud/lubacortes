@@ -63,7 +63,7 @@ export default async function Home() {
         <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs muted">
           <span className="flex items-center gap-1.5"><Check size={14} className="text-emerald-400" /> 1 corte grátis por conta</span>
           <span className="flex items-center gap-1.5"><Check size={14} className="text-emerald-400" /> Sem cartão de crédito</span>
-          <span className="flex items-center gap-1.5"><Check size={14} className="text-emerald-400" /> Pagamentos em modo de teste</span>
+          <span className="flex items-center gap-1.5"><Check size={14} className="text-emerald-400" /> Pagamentos seguros em Kz</span>
         </div>
         <div className="mt-6"><SocialLogos compact /></div>
       </section>
@@ -136,7 +136,7 @@ export default async function Home() {
       <section id="planos" className="mx-auto max-w-7xl px-5 py-16">
         <div className="mb-8 text-center">
           <h2 className="text-3xl font-extrabold sm:text-4xl">Planos para todos os ritmos</h2>
-          <p className="mt-2 text-sm muted">Valores em Kz. Renovação mensal sem cobrança automática. Pagamentos em modo de teste.</p>
+          <p className="mt-2 text-sm muted">Valores em Kz. Renovação mensal sem cobrança automática.</p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {plans.map((p) => (

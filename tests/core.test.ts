@@ -123,9 +123,9 @@ describe("Pagamentos em modo de teste", () => {
     const u = makeUser("transfer@test.ao");
     const payment = createPayment(u, "transfer");
     const meta = JSON.parse(payment.meta_json) as { iban: string; bank: string; accountName: string; mode: string };
-    expect(meta.iban).toBe("0040 0000 4040 6279 1012 5");
+    expect(meta.iban).toBe("005500008438815210195");
     expect(meta.bank).toBe("BAI");
-    expect(meta.accountName).toBe("Fausto Silva");
+    expect(meta.accountName).toBe("Repair Lubatec");
     expect(meta.mode).toContain("TESTE");
     expect(payment.status).toBe("pending");
     expect(() => confirmTestPayment(payment.id, "token-errado")).toThrow();

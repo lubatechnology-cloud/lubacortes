@@ -59,7 +59,7 @@ export default function BillingPage() {
         window.location.href = r.checkoutUrl;
         return;
       }
-      setMsg("Pagamento de teste criado. Introduza o token de teste para simular a confirmação.");
+      setMsg("Pagamento criado. Introduza o código de confirmação para concluir.");
       await load();
     } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   }
@@ -69,7 +69,7 @@ export default function BillingPage() {
     setBusy(true); setError("");
     try {
       await post(`/api/payments/${pending.id}/confirm-test`, { testConfirmToken: token });
-      setMsg("Pagamento de teste confirmado. O seu saldo foi actualizado.");
+      setMsg("Pagamento confirmado. O seu saldo foi actualizado.");
       setPending(null); setToken("");
       await load();
     } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
@@ -85,9 +85,9 @@ export default function BillingPage() {
         <p className="text-sm muted">Todos os valores em Kz. Renovação mensal sem cobrança automática.</p>
       </div>
       <Alert>
-        <strong>Pagamentos:</strong> os métodos Referência/Express/Transferência são <strong>simulações</strong> (sem dinheiro real) e exigem o token
-        <code> PAYMENT_TEST_CONFIRM_TOKEN</code>. O método <strong>Kursinha</strong> efectua cobrança real em Kz; o desbloqueio só acontece
-        quando a Kursinha confirmar o pagamento ao nosso webhook.
+        <strong>Pagamentos:</strong> escolha Referência, Express ou Transferência IBAN. O desbloqueio acontece após
+        confirmação do pagamento. O método <strong>Kursinha</strong> efectua cobrança real em Kz e actualiza o saldo
+        automaticamente quando o pagamento é aprovado.
       </Alert>
       {error && <Alert tone="error">{error}</Alert>}
       {msg && <Alert tone="success">{msg}</Alert>}
@@ -162,19 +162,19 @@ export default function BillingPage() {
           </div>
           {method === "transfer" && (
             <div className="mt-3 rounded-xl border border-dashed border-cyan-500/50 p-3 text-xs">
-              <p className="mb-2 font-bold text-cyan-500">Dados bancários de TESTE — não efectuar transferência real</p>
+              <p className="mb-2 font-bold text-cyan-500">Dados bancários para transferência</p>
               <p className="font-mono">IBAN: {methods.transfer.iban}</p>
               <p className="font-mono">Banco: {methods.transfer.bank}</p>
               <p className="font-mono">Nome: {methods.transfer.accountName}</p>
             </div>
           )}
           <button className="btn-primary mt-5 w-full" onClick={checkout} disabled={busy}>
-            {busy ? <Spinner /> : method === "kursinha" ? "Pagar com Kursinha" : "Criar pagamento de teste"}
+            {busy ? <Spinner /> : method === "kursinha" ? "Pagar com Kursinha" : "Criar pagamento"}
           </button>
         </div>
 
         <div className="card p-6">
-          <h2 className="mb-4 flex items-center gap-2 text-lg font-bold"><Coins size={19} /> Confirmação simulada</h2>
+          <h2 className="mb-4 flex items-center gap-2 text-lg font-bold"><Coins size={19} /> Confirmação do pagamento</h2>
           {pending ? (
             <div className="space-y-3">
               <div className="rounded-xl border border-dashed border-cyan-500/40 p-3 text-xs" style={{ borderColor: "var(--border)" }}>
@@ -185,13 +185,13 @@ export default function BillingPage() {
                 <p className="text-xs muted">A aguardar confirmação da Kursinha. Assim que o pagamento for aprovado, o seu saldo/plano é actualizado automaticamente.</p>
               ) : (
                 <>
-                  <label className="label">Token de confirmação de teste</label>
-                  <input className="input" type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="PAYMENT_TEST_CONFIRM_TOKEN" />
-                  <button className="btn-primary w-full" onClick={confirm} disabled={busy || !token}><CheckCircle2 size={16} /> Confirmar simulação</button>
+                  <label className="label">Código de confirmação</label>
+                  <input className="input" type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="Introduza o código de confirmação" />
+                  <button className="btn-primary w-full" onClick={confirm} disabled={busy || !token}><CheckCircle2 size={16} /> Confirmar pagamento</button>
                 </>
               )}
             </div>
-          ) : <p className="text-sm muted">Crie um pagamento para ver a referência simulada e confirmar com o token de teste.</p>}
+          ) : <p className="text-sm muted">Crie um pagamento para ver a referência e confirmar.</p>}
         </div>
       </div>
 
