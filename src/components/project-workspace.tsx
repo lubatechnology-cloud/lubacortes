@@ -217,10 +217,13 @@ export function ProjectWorkspace({ initial }: { initial: Detail }) {
     ? Math.max(0, Math.round((new Date(p.updated_at).getTime() - new Date(p.created_at).getTime()) / 1000))
     : null;
   const analyzeJob = data.jobs.find((j) => j.type === "analyze");
+  const editJob = data.jobs.find((j) => j.type === "edit");
   const stageMap: Record<string, string> = {
     a_ler_metadados: "A ler metadados do vídeo", a_detectar_cenas: "A detectar mudanças de cena",
     a_detectar_pausas: "A detectar pausas e fronteiras de frases", a_transcrever: "A transcrever o áudio",
     a_identificar_momentos: "A identificar momentos com IA", a_criar_cortes: "A criar os cortes", a_finalizar: "A finalizar",
+    a_preparar_edicao: "A preparar a edição profissional", a_detetar_elementos: "A detetar versículos e citações",
+    a_preparar_legendas: "A preparar legendas e tradução", a_renderizar_edicao: "A renderizar com elementos na tela",
   };
 
   return (
@@ -411,12 +414,12 @@ export function ProjectWorkspace({ initial }: { initial: Detail }) {
         </div>
       )}
 
-      {processing && (
+      {(processing || editJob?.status === "running" || editJob?.status === "queued") && (
         <div className="card p-6" ref={processamentoRef}>
           <div className="mb-4 flex items-center gap-3">
-            {analyzeJob?.status === "failed" ? <RefreshCw size={20} className="text-rose-400" /> : <Loader2 size={20} className="animate-spin text-blue-500" />}
-            <div><h2 className="font-bold">A processar o seu vídeo</h2>
-              <p className="text-xs muted">{stageMap[analyzeJob?.stage ?? ""] ?? (data.clips.some((c) => c.status === "rendering") ? "A renderizar cortes" : "A preparar a análise")}</p>
+            {(analyzeJob?.status === "failed" || editJob?.status === "failed") ? <RefreshCw size={20} className="text-rose-400" /> : <Loader2 size={20} className="animate-spin text-blue-500" />}
+            <div><h2 className="font-bold">{editJob && ["queued","running"].includes(editJob.status) ? "A editar o seu vídeo com IA" : "A processar o seu vídeo"}</h2>
+              <p className="text-xs muted">{stageMap[(editJob && ["queued","running"].includes(editJob.status) ? editJob.stage : analyzeJob?.stage) ?? ""] ?? (data.clips.some((c) => c.status === "rendering") ? "A renderizar cortes" : "A preparar a análise")}</p>
             </div>
             <div className="ml-auto text-right">
               <p className="text-sm font-bold text-blue-500">{progressoAtual}%</p>
@@ -427,12 +430,15 @@ export function ProjectWorkspace({ initial }: { initial: Detail }) {
           </div>
           <Progress value={progressoAtual} />
           <div className="mt-4 grid gap-2 text-[11px] muted sm:grid-cols-5">
-            {["Análise", "Transcrição", "Detecção de momentos", "Tradução", "Renderização"].map((s, i) => (
-              <div key={s} className={`rounded-lg border px-2 py-2 text-center ${(liveProgress ?? analyzeJob?.progress ?? 0) > i * 20 ? "border-blue-500/40 text-blue-500" : ""}`} style={{ borderColor: "var(--border)" }}>{s}</div>
+            {(editJob && ["queued","running"].includes(editJob.status)
+              ? ["Transcrição", "Elementos", "Legendas", "Renderização", "Finalizar"]
+              : ["Análise", "Transcrição", "Detecção de momentos", "Tradução", "Renderização"]
+            ).map((s, i) => (
+              <div key={s} className={`rounded-lg border px-2 py-2 text-center ${(liveProgress ?? (editJob && ["queued","running"].includes(editJob.status) ? editJob.progress : analyzeJob?.progress) ?? 0) > i * 20 ? "border-blue-500/40 text-blue-500" : ""}`} style={{ borderColor: "var(--border)" }}>{s}</div>
             ))}
           </div>
           <p className="mt-3 text-xs muted">Pode sair desta página — o processamento continua em segundo plano e avisamos quando estiver pronto.</p>
-          {analyzeJob?.error && <div className="mt-4"><Alert tone="error">{analyzeJob.error}</Alert></div>}
+          {(analyzeJob?.error || editJob?.error) && <div className="mt-4"><Alert tone="error">{(editJob && ["queued","running"].includes(editJob.status) ? editJob.error : analyzeJob?.error) ?? ""}</Alert></div>}
         </div>
       )}
 
