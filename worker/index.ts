@@ -4,6 +4,7 @@ import { claim, complete, failJob, progress, recoverStaleJobs, type Job } from "
 import { runAnalyzeJob } from "../src/lib/services/analysis";
 import { runImportJob } from "../src/lib/services/import";
 import { runRenderJob } from "../src/lib/services/rendering";
+import { runEditJob } from "../src/lib/services/editing";
 import { expireOldPayments } from "../src/lib/services/payments";
 import { processDuePublications } from "../src/lib/services/publications";
 import { notificarSePronto } from "../src/lib/services/notifications";
@@ -24,6 +25,8 @@ async function dispatch(job: Job) {
       return runAnalyzeJob(job);
     case "render":
       return runRenderJob(job);
+    case "edit":
+      return runEditJob(job);
     case "translate":
       return { skipped: true };
   }

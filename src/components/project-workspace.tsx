@@ -54,7 +54,8 @@ export function ProjectWorkspace({ initial }: { initial: Detail }) {
   const [credits, setCredits] = useState(initial.account?.credits ?? 0);
   const [freeUsed, setFreeUsed] = useState(initial.account?.freeUsed ?? false);
   const [features, setFeatures] = useState<PlanFeatures | null>(initial.account?.features ?? null);
-  const [modo, setModo] = useState<"escolher" | "auto" | "editar">("escolher");
+  const [modo, setModo] = useState<"escolher" | "auto" | "editar" | "edicao">("escolher");
+  const [modoEdicaoVideo, setModoEdicaoVideo] = useState<"completo" | "resumo">("completo");
   const [playerIndex, setPlayerIndex] = useState<number | null>(null);
   const [selecionados, setSelecionados] = useState<string[]>([]);
   const [aDescarregar, setADescarregar] = useState(false);
@@ -155,6 +156,19 @@ export function ProjectWorkspace({ initial }: { initial: Detail }) {
     } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   }
 
+  async function gerarEdicao() {
+    setBusy(true); setError(""); setMsg("");
+    try {
+      await post(`/api/projects/${initial.project.id}/edit`, {
+        subtitleLang: lang,
+        modo: modoEdicaoVideo,
+        style: { karaoke, animation: "fade", autofocusMode },
+      });
+      setMsg("Edição profissional iniciada. A IA está a criar o vídeo com elementos contextuais e transições…");
+      await load();
+    } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
+  }
+
   async function unlock(clipId: string, mode: "free" | "credit") {
     setError(""); setMsg("");
     try {
@@ -231,6 +245,9 @@ export function ProjectWorkspace({ initial }: { initial: Detail }) {
               <Sparkles size={14} /> {modo === "editar" ? "Ver resultados" : "Editar com IA"}
             </button>
           )}
+          <button className="btn-ghost !text-xs" onClick={() => setModo(modo === "edicao" ? "escolher" : "edicao")}>
+            <Wand2 size={14} /> {modo === "edicao" ? "Ver cortes" : "Edição profissional"}
+          </button>
           <StatusBadge status={p.status} />
         </div>
       </div>
@@ -269,6 +286,68 @@ export function ProjectWorkspace({ initial }: { initial: Detail }) {
           ) : (
             <AiEditor clipId={data.clips[0].id} clips={data.clips.map((c) => ({ id: c.id, title: c.title }))} onApplied={() => load().catch(() => {})} />
           )}
+        </div>
+      )}
+
+      {modo === "edicao" && (
+        <div>
+          <button className="btn-ghost mb-3 !text-xs" onClick={() => setModo("escolher")}>← Voltar aos cortes</button>
+          <div className="grid gap-4 lg:grid-cols-3">
+            <div className="card overflow-hidden lg:col-span-2">
+              <div className="aspect-video bg-black">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={`/api/projects/${p.id}/thumbnail`} alt="Miniatura do vídeo" className="h-full w-full object-contain" />
+              </div>
+              <div className="p-4">
+                <h3 className="font-bold">Edição profissional com IA</h3>
+                <p className="mt-1 text-xs muted">
+                  Cria um vídeo editado com os melhores momentos, legendas sincronizadas e elementos
+                  contextuais na tela — versículos, citações, números e referências aparecem
+                  automaticamente quando são mencionados na fala.
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2 text-[11px]">
+                  <span className="badge bg-blue-500/10 text-blue-500">📖 Versículos</span>
+                  <span className="badge bg-cyan-500/10 text-cyan-500">💬 Citações</span>
+                  <span className="badge bg-emerald-500/10 text-emerald-500">📊 Números</span>
+                  <span className="badge bg-violet-500/10 text-violet-500">✨ Transições</span>
+                </div>
+              </div>
+            </div>
+            <div className="card p-5">
+              <h2 className="mb-4 flex items-center gap-2 text-lg font-bold"><Wand2 size={19} className="text-blue-500" /> Configurar edição</h2>
+              <div className="space-y-4">
+                <div>
+                  <label className="label">Modo do vídeo</label>
+                  <select className="input" value={modoEdicaoVideo} onChange={(e) => setModoEdicaoVideo(e.target.value as "completo" | "resumo")}>
+                    <option value="completo">Vídeo completo editado</option>
+                    <option value="resumo">Resumo com os melhores momentos</option>
+                  </select>
+                  <p className="mt-1 text-[11px] muted">
+                    {modoEdicaoVideo === "completo"
+                      ? "O vídeo inteiro com legendas e elementos contextuais."
+                      : "Só os melhores momentos ligados por transições."}
+                  </p>
+                </div>
+                <div>
+                  <label className="label">Idioma das legendas</label>
+                  <select className="input" value={lang} onChange={(e) => setLang(e.target.value)}>
+                    {SUBTITLE_LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
+                  </select>
+                </div>
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" className="accent-blue-500" checked={karaoke} onChange={(e) => setKaraoke(e.target.checked)} />
+                  Legendas dinâmicas estilo karaoke
+                </label>
+                <button className="btn-primary w-full" onClick={gerarEdicao} disabled={busy}>
+                  {busy ? <Spinner /> : <Wand2 size={16} />} Gerar vídeo editado
+                </button>
+                <p className="text-[11px] muted">
+                  A IA transcreve a fala, deteta versículos e citações, e sobrepõe esses elementos
+                  no vídeo com um acabamento profissional.
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
       )}
 

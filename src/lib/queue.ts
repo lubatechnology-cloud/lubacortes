@@ -1,7 +1,7 @@
 import { all, get, getDb, nowIso, run, uid } from "./db";
 import { dispatchWorker } from "./dispatch";
 
-export type JobType = "analyze" | "render" | "translate" | "import";
+export type JobType = "analyze" | "render" | "translate" | "import" | "edit";
 export type JobStatus = "queued" | "running" | "succeeded" | "failed" | "cancelled";
 
 export type Job = {

@@ -117,6 +117,13 @@ export function NewProjectBox() {
                 router.push(`/projecto/${r.project.id}`);
               } catch (e) { setError((e as Error).message); } finally { setLoading(false); }
             }} disabled={loading}>Cortar este vídeo</button>
+            <button className="btn-ghost !px-3 !py-1.5 !text-[10px]" onClick={async () => {
+              setLoading(true); setError("");
+              try {
+                const r = await post<{ project: { id: string } }>("/api/sources/youtube/import", { url });
+                router.push(`/projecto/${r.project.id}?modo=edicao`);
+              } catch (e) { setError((e as Error).message); } finally { setLoading(false); }
+            }} disabled={loading}>Editar com IA</button>
             <button className="btn-ghost !px-3 !py-1 !text-[10px]" onClick={() => setMode("file")}>Carregar ficheiro</button>
           </div>
         </div>
