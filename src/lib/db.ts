@@ -214,7 +214,7 @@ function seedCommercial(db: Database.Database) {
     // id, nome, descrição, preço, créditos, min/mês, max min/vídeo, cortes, marca, créditos recorrentes,
     // largura máx., autofoco, estilos, animadas, branding, multi-utilizador, lote, prioridade, auto-publicação, ordem
     const plans: (string | number)[][] = [
-      ["plan_free", "GRATUITO", "Ideal para novos utilizadores. 1 corte grátis, legendas automáticas, idioma à escolha, 9:16 até 720p, com marca de água.", 0, 0, 10, 10, 1, 1, 0, 720, "none", 1, 0, 0, 0, 0, 0, 0, 0],
+      ["plan_free", "GRATUITO", "Ideal para novos utilizadores. 1 corte grátis, legendas automáticas, idioma à escolha, 9:16 até 720p, com marca de água.", 0, 0, 20, 20, 1, 1, 0, 720, "none", 1, 0, 0, 0, 0, 0, 0, 0],
       ["plan_creator", "CRIADOR", "Para criadores individuais. 30 cortes/mês, vídeos até 30 min, vários idiomas, sem marca de água, 9:16/1:1/16:9, autofoco e HD.", 350000, 0, 120, 30, 30, 0, 0, 1280, "basic", 5, 0, 0, 0, 0, 0, 0, 1],
       ["plan_pro", "PROFISSIONAL", "Para influenciadores, YouTubers e empresas. 100 cortes/mês, até 90 min, legendas animadas, rastreamento de rosto, Full HD e agendamento (teste).", 750000, 0, 400, 90, 100, 0, 0, 1920, "tracking", 5, 1, 1, 0, 0, 1, 1, 2],
       ["plan_agency", "AGÊNCIA", "Para agências e equipas. 300 cortes/mês, até 3 h, várias contas e marcas, exportação em lote, estatísticas e prioridade.", 1750000, 0, 1200, 180, 300, 0, 0, 1920, "group", 5, 1, 1, 1, 1, 2, 1, 3],
