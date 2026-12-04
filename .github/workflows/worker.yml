@@ -65,6 +65,7 @@ jobs:
           WHATSAPP_PHONE_ID: ${{ secrets.WHATSAPP_PHONE_ID }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           APP_SECRET: ${{ secrets.APP_SECRET }}
+          YOUTUBE_COOKIES: ${{ secrets.YOUTUBE_COOKIES }}
           PAYMENT_TEST_CONFIRM_TOKEN: ${{ secrets.PAYMENT_TEST_CONFIRM_TOKEN }}
           PAYMENT_WEBHOOK_SECRET: ${{ secrets.PAYMENT_WEBHOOK_SECRET }}
           TRANSCRIPTION_PROVIDER: groq

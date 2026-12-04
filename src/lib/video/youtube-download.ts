@@ -13,10 +13,15 @@ export type YouTubeDownload = {
 };
 
 const CLIENTES = [
-  ["web_safari", "android"],
-  ["android"],
+  ["android"],          // Funciona sem cookies na maioria dos vídeos
+  ["android_vr"],       // Alternativa quando o Android é bloqueado
   ["tv_embedded"],
+  ["web_safari"],
   ["ios"],
+  ["web_safari", "android"],
+  ["mweb"],
+  ["tv"],
+  ["web"],
 ];
 
 function caminhoCookies(): string | null {
@@ -48,10 +53,11 @@ async function extrair(url: string, opcoes: Record<string, unknown>) {
       if (!ehErroBot(msg)) break;
     }
   }
-  console.warn("[youtube] detalhes da falha:", erros.slice(-2).join(" | "));
+  console.warn("[youtube] detalhes da falha:", erros.slice(-3).join(" | "));
   throw new Error(
-    "Não foi possível importar este vídeo do YouTube a partir dos nossos servidores. " +
-    "Carregue o ficheiro do vídeo para continuar — é só arrastar e largar.",
+    "Não foi possível importar este vídeo do YouTube a partir dos nossos servidores " +
+    "(o YouTube bloqueou o acesso automático). Carregue o ficheiro do vídeo para continuar — " +
+    "é só arrastar e largar.",
   );
 }
 
