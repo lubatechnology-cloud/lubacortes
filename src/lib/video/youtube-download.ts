@@ -80,7 +80,9 @@ export async function baixarYouTube(
 
   await extrair(url, {
     output: abs,
-    format: "bv*[height<=1080][ext=mp4]+ba[ext=m4a]/b[height<=1080][ext=mp4]/best[ext=mp4]/best",
+    // Formatos progressivos primeiro: funcionam com todos os clientes do YouTube
+    // (incluindo Android, que não expõe formatos separados de vídeo/áudio).
+    format: "best[height<=1080][ext=mp4]/best[height<=1080]/best[ext=mp4]/best",
     mergeOutputFormat: "mp4",
     ffmpegLocation: ffmpegBin(),
     jsRuntimes: "node",
