@@ -233,6 +233,30 @@ export function reserveExports(userId: string, count: number, projectId: string)
   return tx();
 }
 
+/**
+ * Contabiliza um corte desbloqueado e valida o limite do plano.
+ * Chamado no desbloqueio — não na geração — para que o utilizador possa
+ * ver todos os cortes e escolher qual quer descarregar.
+ */
+export function chargeExport(userId: string, projectId: string, clipId: string) {
+  const tx = getDb().transaction(() => {
+    const u = usage(userId);
+    if (u.exportsUsed >= u.exportsAllowed) {
+      throw new ApiError(
+        402,
+        `Limite de ${u.exportsAllowed} corte(s) do plano atingido. Mude de plano ou compre créditos para desbloquear mais.`,
+        "export_limit",
+      );
+    }
+    run("UPDATE usage_periods SET exports_used=exports_used+1 WHERE user_id=? AND period_start=?", userId, u.periodStart);
+    run(
+      "INSERT INTO usage_events (id,user_id,project_id,kind,amount,balance_after,description,created_at) VALUES (?,?,?,'export_clip',1,?,?,?)",
+      uid("use_"), userId, projectId, usage(userId).exportsRemaining, `Desbloqueio do corte ${clipId}`, nowIso(),
+    );
+  });
+  tx();
+}
+
 export function refundExport(userId: string, projectId: string) {
   const u = usage(userId);
   run("UPDATE usage_periods SET exports_used=MAX(0,exports_used-1) WHERE user_id=? AND period_start=?", userId, u.periodStart);

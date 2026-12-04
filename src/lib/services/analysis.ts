@@ -9,7 +9,7 @@ import { detectMoments } from "../ai/moments";
 import { DEFAULT_SUBTITLE_STYLE, type SubtitleStyle } from "../video/subtitles";
 import { setting } from "../db";
 import { suggestions } from "../video/formats";
-import { chargeInputMinutes, featuresForUser, recordCost, reserveExports } from "../billing";
+import { chargeInputMinutes, featuresForUser, recordCost } from "../billing";
 import { baixarYouTube } from "../video/youtube-download";
 import type { Job } from "../queue";
 import type { Project } from "./projects";
@@ -134,12 +134,9 @@ export async function runAnalyzeJob(job: Job) {
   recordCost({ userId: job.user_id, projectId: project.id, jobId: job.id, service: "ai", operation: "moment_detection", units: Number((meta.duration / 60).toFixed(2)) });
   if (meta.hasAudio) recordCost({ userId: job.user_id, projectId: project.id, jobId: job.id, service: "ai", operation: "transcription", units: Number((meta.duration / 60).toFixed(2)) });
 
-  // Limite de exportações do plano — reservado antes de gerar os cortes.
-  const allowedExports = reserveExports(job.user_id, moments.length, project.id);
-  const exportedMoments = moments.slice(0, allowedExports);
-  const limitWarning = exportedMoments.length < moments.length
-    ? `Limite de cortes do plano atingido: ${exportedMoments.length} de ${moments.length} momentos foram exportados.`
-    : undefined;
+  // Todos os momentos detetados são gerados, para o utilizador poder ver e escolher.
+  // O limite do plano aplica-se apenas ao DESBLOQUEIO/download (ver entitlements.ts).
+  const exportedMoments = moments;
 
   progress(job.id, 82, "a_criar_cortes");
   const formatId = payload.formatId ?? "reels";
@@ -189,7 +186,6 @@ export async function runAnalyzeJob(job: Job) {
     clips: exportedMoments.length,
     language,
     transcriptionWarning,
-    limitWarning,
     segments,
     sceneChanges: sceneChanges.length,
     silences: silences.length,

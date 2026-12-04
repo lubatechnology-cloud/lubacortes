@@ -84,7 +84,23 @@ export async function planFocus(opts: {
 
   try {
     const { pipeline, RawImage } = await import("@huggingface/transformers");
-    const detector = await pipeline("object-detection", config.autofocus.model);
+    // Tenta o modelo configurado; se falhar (ex.: falta preprocessor_config.json),
+    // usa o DETR que é auto-contido e deteta a classe "person".
+    type Detector = (image: unknown) => Promise<unknown>;
+    let detector: Detector | null = null;
+    const modelos = [config.autofocus.model, "Xenova/detr-resnet-50"];
+    let ultimoErro: unknown;
+    for (const modelo of modelos) {
+      try {
+        const p: unknown = await pipeline("object-detection" as never, modelo as never);
+        detector = p as Detector;
+        break;
+      } catch (e) {
+        ultimoErro = e;
+        console.warn(`[autofoco] modelo ${modelo} indisponível:`, (e as Error).message.slice(0, 120));
+      }
+    }
+    if (!detector) throw ultimoErro ?? new Error("Nenhum modelo de detecção disponível.");
     fs.mkdirSync(opts.workDir, { recursive: true });
     const samples: FocusSample[] = [];
     const step = Math.max(0.5, config.autofocus.intervalSeconds);
@@ -92,9 +108,10 @@ export async function planFocus(opts: {
       const frame = path.join(opts.workDir, `frame_${Math.round(t * 100)}.jpg`);
       await extractFrame(opts.video, frame, t);
       const image = await RawImage.read(frame);
-      const results = (await detector(image)) as { box: { xmin: number; ymin: number; xmax: number; ymax: number }; score: number; label: string }[];
+      const results = (await detector(image)) as unknown as { box: { xmin: number; ymin: number; xmax: number; ymax: number }; score: number; label: string }[];
+      // DETR usa "person"; modelos de rosto usam "face". Score mais baixo para o DETR.
       const faces = (Array.isArray(results) ? results : [results]).filter(
-        (r) => r.score > 0.5 && /face|person/i.test(r.label ?? ""),
+        (r) => r.score > 0.3 && /face|person/i.test(r.label ?? ""),
       );
       if (faces.length) {
         const best = faces.sort((a, b) => b.score - a.score)[0];

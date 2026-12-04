@@ -63,7 +63,8 @@ export const config = {
   },
   autofocus: {
     provider: str("AUTOFOCUS_PROVIDER", "none") as "none" | "model" | "manual" | "selfhost",
-    model: str("AUTOFOCUS_MODEL", "AdamCodd/YOLOv11n-face-detection"),
+    // DETR deteta pessoas (classe "person") e funciona sem ficheiros auxiliares.
+    model: str("AUTOFOCUS_MODEL", "Xenova/detr-resnet-50"),
     intervalSeconds: int("AUTOFOCUS_INTERVAL_SECONDS", 2),
   },
   payments: {

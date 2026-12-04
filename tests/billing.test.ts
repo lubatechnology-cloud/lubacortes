@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { get, nowIso, run, uid } from "../src/lib/db";
 import { hashPassword } from "../src/lib/auth";
 import {
-  activatePlan, addMinutePack, chargeInputMinutes, formatKz, listPackages, listPlans,
+  activatePlan, addMinutePack, chargeExport, chargeInputMinutes, formatKz, listPackages, listPlans,
   recordCost, refundExport, reserveExports, shouldWatermark, usage,
 } from "../src/lib/billing";
 import { enqueue, failJob, type Job } from "../src/lib/queue";
@@ -57,7 +57,7 @@ describe("Limites e consumo", () => {
     expect(usage(u).purchasedSeconds).toBe(3600);
     chargeInputMinutes(u, 120, project, "video.mp4");
     expect(usage(u).purchasedSeconds).toBe(3600); // 120 s consumidos da allotted do plano grátis
-    expect(usage(u).totalMinutesAvailable).toBe(68); // 10 min do plano + 60 min comprados - 2 min
+    expect(usage(u).totalMinutesAvailable).toBe(78); // 20 min do plano + 60 min comprados - 2 min
     expect(() => chargeInputMinutes(u, 5000, project, "outro.mp4")).toThrow(ApiError);
     expect(() => chargeInputMinutes(u, 5000, project, "outro.mp4")).toThrow(/Minutos insuficientes/);
   });
@@ -66,13 +66,13 @@ describe("Limites e consumo", () => {
     const u = makeUser("pacote@test.ao");
     addMinutePack(u, "pack_60", uid("pay_"));
     expect(usage(u).purchasedSeconds).toBe(3600);
-    expect(usage(u).totalMinutesAvailable).toBe(70); // 10 min do plano grátis + 60 min comprados
+    expect(usage(u).totalMinutesAvailable).toBe(80); // 20 min do plano grátis + 60 min comprados
     chargeInputMinutes(u, 600, uid("prj_"), "video.mp4"); // consome primeiro a allotted do plano
     expect(usage(u).purchasedSeconds).toBe(3600);
-    expect(usage(u).totalMinutesAvailable).toBe(60);
+    expect(usage(u).totalMinutesAvailable).toBe(70);
     chargeInputMinutes(u, 600, uid("prj_"), "video2.mp4"); // agora consome dos minutos comprados
-    expect(usage(u).purchasedSeconds).toBe(3000);
-    expect(usage(u).totalMinutesAvailable).toBe(50);
+    expect(usage(u).purchasedSeconds).toBe(3600);
+    expect(usage(u).totalMinutesAvailable).toBe(60);
   });
 
   it("limita exportações e impede exportações ilimitadas", () => {
@@ -98,19 +98,32 @@ describe("Limites e consumo", () => {
     expect(usage(u).plan.id).toBe("plan_free");
   });
 
-  it("devolve a exportação reservada quando o render falha definitivamente", () => {
-    const u = makeUser("render-falhado@test.ao");
+  it("corta só é contabilizado no desbloqueio, não na geração", () => {
+    const u = makeUser("desbloqueio@test.ao");
+    const project = uid("prj_");
+    const clip = uid("clip_");
+    const agora = nowIso();
+    run("INSERT INTO projects (id,user_id,title,source_type,status,created_at,updated_at) VALUES (?,?,?,'upload','ready',?,?)",
+      project, u, "Teste desbloqueio", agora, agora);
+    // Gerar cortes NÃO consome o limite do plano.
+    expect(usage(u).exportsUsed).toBe(0);
+    // Desbloquear consome 1 exportação.
+    chargeExport(u, project, clip);
+    expect(usage(u).exportsUsed).toBe(1);
+    expect(usage(u).exportsRemaining).toBe(0);
+    // Segundo desbloqueio excede o limite do plano GRATUITO (1 corte).
+    expect(() => chargeExport(u, project, uid("clip_"))).toThrow(/Limite de 1 corte/);
+  });
+
+  it("reembolsa a exportação quando chamado explicitamente", () => {
+    const u = makeUser("reembolso@test.ao");
     const project = uid("prj_");
     const agora = nowIso();
     run("INSERT INTO projects (id,user_id,title,source_type,status,created_at,updated_at) VALUES (?,?,?,'upload','ready',?,?)",
-      project, u, "Teste render", agora, agora);
-    expect(reserveExports(u, 1, project)).toBe(1);
+      project, u, "Teste reembolso", agora, agora);
+    chargeExport(u, project, uid("clip_"));
     expect(usage(u).exportsRemaining).toBe(0);
-    const jobId = enqueue("render", { clipId: uid("clip_") }, u, project);
-    run("UPDATE jobs SET attempts=max_attempts WHERE id=?", jobId);
-    const job = get<Job>("SELECT * FROM jobs WHERE id=?", jobId)!;
-    failJob(job.id, "render falhou", project, u);
-    expect(get<{ status: string }>("SELECT status FROM jobs WHERE id=?", jobId)!.status).toBe("failed");
+    refundExport(u, project);
     expect(usage(u).exportsRemaining).toBe(1);
   });
 

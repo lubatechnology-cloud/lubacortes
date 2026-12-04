@@ -1,5 +1,6 @@
 import { get, getDb, nowIso, run, uid } from "../db";
 import { ApiError } from "../http";
+import { chargeExport } from "../billing";
 
 type Clip = {
   id: string;
@@ -27,6 +28,7 @@ export function chooseFreeClip(userId: string, clipId: string) {
     if (clip.is_unlocked) throw new ApiError(409, "Este corte já está desbloqueado.", "already_unlocked");
     run("UPDATE clips SET is_unlocked=1, unlock_kind='free', updated_at=? WHERE id=?", nowIso(), clipId);
     run("INSERT INTO free_selections (id, user_id, clip_id, created_at) VALUES (?,?,?,?)", uid("free_"), userId, clipId, nowIso());
+    chargeExport(userId, clip.project_id, clipId);
     return get<Clip>("SELECT * FROM clips WHERE id=?", clipId)!;
   });
   return tx();
@@ -55,6 +57,7 @@ export function unlockClipWithCredit(userId: string, clipId: string) {
     run("INSERT INTO credit_ledger (id, user_id, delta, reason, reference_id, created_at) VALUES (?,?,?,?,?,?)",
       uid("led_"), userId, -1, "Desbloqueio de corte", clipId, nowIso());
     run("UPDATE clips SET is_unlocked=1, unlock_kind='paid', updated_at=? WHERE id=?", nowIso(), clipId);
+    chargeExport(userId, clip.project_id, clipId);
     return get<Clip>("SELECT * FROM clips WHERE id=?", clipId)!;
   });
   return tx();
