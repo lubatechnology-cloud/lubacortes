@@ -32,10 +32,6 @@ function caminhoCookies(): string | null {
   return storagePath(rel);
 }
 
-function ehErroBot(mensagem: string): boolean {
-  return /bot|sign in to confirm|not a bot|captcha/i.test(mensagem);
-}
-
 /** Tenta vários clientes públicos do YouTube; usa cookies próprios apenas se fornecidos. */
 async function extrair(url: string, opcoes: Record<string, unknown>) {
   const erros: string[] = [];
@@ -50,7 +46,8 @@ async function extrair(url: string, opcoes: Record<string, unknown>) {
     } catch (e) {
       const msg = (e as Error).message ?? String(e);
       erros.push(`${clientes.join("+")}: ${msg.slice(0, 200)}`);
-      if (!ehErroBot(msg)) break;
+      // Continuar SEMPRE para o próximo cliente: um formato indisponível num
+      // cliente não significa que os outros não tenham esse mesmo vídeo.
     }
   }
   console.warn("[youtube] detalhes da falha:", erros.slice(-3).join(" | "));
@@ -80,9 +77,8 @@ export async function baixarYouTube(
 
   await extrair(url, {
     output: abs,
-    // Formatos progressivos primeiro: funcionam com todos os clientes do YouTube
-    // (incluindo Android, que não expõe formatos separados de vídeo/áudio).
-    format: "best[height<=1080][ext=mp4]/best[height<=1080]/best[ext=mp4]/best",
+    // Formato simples e compatível com todos os clientes (incluindo Android).
+    format: "best[ext=mp4]/best",
     mergeOutputFormat: "mp4",
     ffmpegLocation: ffmpegBin(),
     jsRuntimes: "node",
