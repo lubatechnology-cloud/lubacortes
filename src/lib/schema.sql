@@ -80,7 +80,7 @@ CREATE TABLE IF NOT EXISTS jobs (
   id TEXT PRIMARY KEY,
   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   project_id TEXT REFERENCES projects(id) ON DELETE CASCADE,
-  type TEXT NOT NULL CHECK (type IN ('analyze','render','translate')),
+  type TEXT NOT NULL CHECK (type IN ('analyze','render','translate','import','edit')),
   status TEXT NOT NULL DEFAULT 'queued'
     CHECK (status IN ('queued','running','succeeded','failed','cancelled')),
   progress INTEGER NOT NULL DEFAULT 0,
