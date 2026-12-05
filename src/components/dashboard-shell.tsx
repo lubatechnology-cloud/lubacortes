@@ -10,7 +10,8 @@ import { post } from "@/lib/client/api";
 const links = [
   { href: "/dashboard", label: "Painel", icon: LayoutDashboard },
   { href: "/projectos", label: "Projectos", icon: FolderKanban },
-  { href: "/biblioteca", label: "Biblioteca", icon: Library },
+  { href: "/biblioteca", label: "Biblioteca de cortes", icon: Library },
+  { href: "/biblioteca-edicao", label: "Biblioteca de edição", icon: Library },
   { href: "/faturacao", label: "Planos e pagamentos", icon: CreditCard },
   { href: "/definicoes", label: "Definições", icon: Settings },
 ];

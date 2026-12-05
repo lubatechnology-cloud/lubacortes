@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import { ChevronLeft, ChevronRight, Download, Lock, X } from "lucide-react";
 
-export type PlayerClip = { id: string; title: string; duration: number; is_unlocked: number };
+export type PlayerClip = { id: string; title: string; duration: number; is_unlocked: number; previewUrl?: string; thumbnailUrl?: string };
 
 export function ClipPlayer({
   clips, index, onIndex, onClose,
@@ -65,8 +65,8 @@ export function ClipPlayer({
           key={clip.id}
           className="max-h-full max-w-full rounded-xl bg-black shadow-2xl"
           style={{ aspectRatio: "9 / 16", height: "min(78vh, 900px)" }}
-          src={`/api/clips/${clip.id}/preview`}
-          poster={`/api/clips/${clip.id}/thumbnail`}
+          src={clip.previewUrl ?? `/api/clips/${clip.id}/preview`}
+          poster={clip.thumbnailUrl ?? `/api/clips/${clip.id}/thumbnail`}
           controls
           playsInline
           preload="metadata"

@@ -491,7 +491,7 @@ export function ProjectWorkspace({ initial }: { initial: Detail }) {
                 <div key={c.id} className="card overflow-hidden">
                   <div className="relative aspect-[9/16] max-h-72 bg-slate-900">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={`/api/clips/${c.id}/thumbnail`} alt="" className={`h-full w-full object-cover ${unlocked ? "" : "blur-sm scale-105"}`} />
+                    <img src={`/api/clips/${c.id}/thumbnail`} alt="" className="h-full w-full object-cover" />
                     {ready && (
                       <button className="absolute inset-0 grid place-items-center bg-black/25 transition hover:bg-black/10" onClick={() => setPlayerIndex(data.clips.findIndex((x) => x.id === c.id))} aria-label={`Reproduzir ${c.title}`}>
                         <span className="grid h-14 w-14 place-items-center rounded-full bg-white/90 text-slate-900 shadow-lg"><Play size={22} fill="currentColor" /></span>

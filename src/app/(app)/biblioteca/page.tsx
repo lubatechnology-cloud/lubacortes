@@ -36,7 +36,7 @@ export default function LibraryPage() {
             <div key={c.id} className="card overflow-hidden">
               <div className="relative aspect-[9/16] max-h-56 bg-gradient-to-br from-blue-900 to-blue-600">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/api/clips/${c.id}/thumbnail`} alt="" className={`h-full w-full object-cover ${c.canDownload ? "" : "blur-sm scale-105"}`} />
+                <img src={`/api/clips/${c.id}/thumbnail`} alt="" className="h-full w-full object-cover" />
                 {c.status === "ready" && (
                   <button className="absolute inset-0 grid place-items-center bg-black/25 transition hover:bg-black/10" onClick={() => setPlayerId(c.id)} aria-label={`Reproduzir ${c.title}`}>
                     <span className="grid h-12 w-12 place-items-center rounded-full bg-white/90 text-slate-900 shadow-lg"><Play size={18} fill="currentColor" /></span>
