@@ -36,12 +36,16 @@ function caminhoCookies(): string | null {
 async function extrair(url: string, opcoes: Record<string, unknown>) {
   const erros: string[] = [];
   const cookies = caminhoCookies();
+  // O WARP corre em modo proxy no worker (ver worker.yml): só o tráfego do
+  // yt-dlp passa pela VPN, através de YTDLP_PROXY. Sem a variável, saída directa.
+  const proxy = process.env.YTDLP_PROXY;
   for (const clientes of CLIENTES) {
     try {
       return await ytdlp(url, {
         ...opcoes,
         extractorArgs: [`youtube:player_client=${clientes.join(",")}`],
         ...(cookies ? { cookies } : {}),
+        ...(proxy ? { proxy } : {}),
       });
     } catch (e) {
       const msg = (e as Error).message ?? String(e);

@@ -27,13 +27,18 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --include=dev
-      - name: Preparar saída de rede para o YouTube (WARP com rotação)
+      - name: Preparar saída de rede para o YouTube (WARP em modo proxy, só para o yt-dlp)
         run: |
           set +e
           curl -fsSL https://pkg.cloudflareclient.com/pubkey.gpg | sudo gpg --dearmor -o /usr/share/keyrings/cloudflare-warp-archive-keyring.gpg
           echo "deb [signed-by=/usr/share/keyrings/cloudflare-warp-archive-keyring.gpg] https://pkg.cloudflareclient.com/ $(lsb_release -cs) main" | sudo tee /etc/apt/sources.list.d/cloudflare-client.list
           sudo apt-get update -qq && sudo apt-get install -y -qq cloudflare-warp
           sudo warp-cli --accept-tos registration new >/dev/null 2>&1
+          # Modo proxy: o WARP fica disponível em socks5://127.0.0.1:40000 SEM
+          # encaminhar o resto do tráfego (Supabase, Groq, downloads directos
+          # deixam de depender da VPN — antes, um bloqueio do WARP quebrava
+          # os envios para o Storage em silêncio).
+          sudo warp-cli mode proxy >/dev/null 2>&1
           BIN=$(find node_modules/youtube-dl-exec/bin -maxdepth 1 -type f | head -1)
           chmod +x "$BIN"
           OK=0
@@ -42,17 +47,20 @@ jobs:
             sleep 2
             sudo warp-cli --accept-tos connect >/dev/null 2>&1
             sleep 6
-            IP=$(curl -s --max-time 10 https://ipinfo.io/json | grep -o '"ip": "[^"]*"' | head -1)
-            echo "[warp] tentativa $i: $IP"
-            if "$BIN" --dump-single-json --skip-download --no-warnings \
+            echo "[warp] tentativa $i (proxy socks5://127.0.0.1:40000)"
+            if "$BIN" --proxy socks5://127.0.0.1:40000 --dump-single-json --skip-download --no-warnings \
                 --extractor-args "youtube:player_client=web_safari,android,tv_embedded,ios" \
                 "https://www.youtube.com/watch?v=FqncTKI5gd8" >/dev/null 2>&1; then
-              echo "[warp] IP aprovado pelo YouTube: $IP"
+              echo "[warp] proxy aprovado pelo YouTube"
               OK=1
               break
             fi
           done
-          if [ "$OK" -ne 1 ]; then echo "[warp] nenhum IP aprovado; o worker continua sem WARP"; fi
+          if [ "$OK" -eq 1 ]; then
+            echo "YTDLP_PROXY=socks5://127.0.0.1:40000" >> "$GITHUB_ENV"
+          else
+            echo "[warp] nenhum IP aprovado; o worker continua sem WARP (o yt-dlp usa a saída directa)"
+          fi
       - name: Processar tarefas de vídeo
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}

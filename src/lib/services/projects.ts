@@ -17,6 +17,7 @@ export type Project = {
   source_url: string | null;
   storage_path: string | null;
   remote_path: string | null;
+  edit_remote_path?: string | null;
   thumbnail_path: string | null;
   duration: number | null;
   width: number | null;

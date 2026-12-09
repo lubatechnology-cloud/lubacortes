@@ -9,7 +9,7 @@ import { getTranslationProvider } from "../ai/translate";
 import { detetarElementos } from "../ai/elements";
 import { renderEditedVideo } from "../video/edit";
 import { DEFAULT_SUBTITLE_STYLE, type SubtitleStyle } from "../video/subtitles";
-import { enviarRemoto } from "../storage-remote";
+import { enviarRemoto, storageRemotoConfigurado } from "../storage-remote";
 import { shouldWatermark, featuresForUser, recordCost } from "../billing";
 import type { Job } from "../queue";
 import type { Project } from "./projects";
@@ -88,14 +88,24 @@ export async function runEditJob(job: Job) {
 
   progress(job.id, 95, "a_finalizar");
   const remotePath = `edits/${project.user_id}/${project.id}/editado_${modo}.mp4`;
-  await enviarRemoto(remotePath, (await import("node:fs")).readFileSync(outAbs), "video/mp4");
+  if (storageRemotoConfigurado()) {
+    // O vídeo só fica visível na Biblioteca de Edição quando a cópia no Storage
+    // existe a sério. Sem esta verificação, um envio falhado deixava a base de
+    // dados a apontar para um ficheiro inexistente e a reprodução dava 404.
+    const enviou = await enviarRemoto(remotePath, (await import("node:fs")).readFileSync(outAbs), "video/mp4");
+    if (!enviou) {
+      throw new Error("Falha ao guardar o vídeo editado no Storage. A tarefa vai ser repetida.");
+    }
+    // Guardamos o caminho do editado em edit_remote_path e NUNCA em remote_path:
+    // remote_path aponta para o vídeo de origem e é usado pelo worker para
+    // re-descarregar o original (sobrescrevê-lo corrompia re-renderizações).
+    run("UPDATE projects SET edit_remote_path=? WHERE id=?", remotePath, project.id);
+  }
 
   run(
     "UPDATE projects SET status='ready', thumbnail_path=?, updated_at=? WHERE id=?",
     project.thumbnail_path, nowIso(), project.id,
   );
-  // Regista o resultado no projecto (campo remote_path guarda o vídeo editado).
-  run("UPDATE projects SET remote_path=? WHERE id=?", remotePath, project.id);
 
   recordCost({
     userId: job.user_id, projectId: project.id, jobId: job.id,

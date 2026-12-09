@@ -150,6 +150,7 @@ function migrate(db: Database.Database) {
   db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_sub ON users(google_sub) WHERE google_sub IS NOT NULL");
   addColumnIfMissing(db, "projects", "notified_at", "TEXT");
   addColumnIfMissing(db, "projects", "remote_path", "TEXT");
+  addColumnIfMissing(db, "projects", "edit_remote_path", "TEXT");
   addColumnIfMissing(db, "clips", "remote_path", "TEXT");
   addColumnIfMissing(db, "clips", "thumb_remote_path", "TEXT");
   addColumnIfMissing(db, "subtitle_segments", "words_json", "TEXT NOT NULL DEFAULT ''");

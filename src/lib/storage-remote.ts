@@ -8,6 +8,11 @@ function base(): { url: string; key: string; bucket: string } | null {
   return { url: url.replace(/\/$/, ""), key, bucket };
 }
 
+/** Indica se o Storage remoto está configurado (produção). Em dev local devolve false. */
+export function storageRemotoConfigurado(): boolean {
+  return base() !== null;
+}
+
 async function comRetry<T>(fn: () => Promise<T>, tentativas = 3): Promise<T> {
   let ultimo: unknown;
   for (let i = 0; i < tentativas; i++) {

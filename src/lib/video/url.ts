@@ -79,8 +79,16 @@ export async function fetchToBuffer(rawUrl: string, maxBytes: number): Promise<B
   const chunks: Buffer[] = [];
   let total = 0;
   let current = url;
+  // Alguns CDNs recusam pedidos sem User-Agent de navegador (HTTP 403).
   for (let redirects = 0; redirects < 4; redirects++) {
-    const res = await fetch(current, { redirect: "manual", signal: AbortSignal.timeout(60_000) });
+    const res = await fetch(current, {
+      redirect: "manual",
+      signal: AbortSignal.timeout(60_000),
+      headers: {
+        "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+        Accept: "video/*,application/octet-stream,*/*;q=0.8",
+      },
+    });
     if ([301, 302, 303, 307, 308].includes(res.status)) {
       const location = res.headers.get("location");
       if (!location) throw new ApiError(400, "Redirecção sem destino.", "bad_redirect");

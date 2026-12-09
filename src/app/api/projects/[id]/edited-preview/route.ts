@@ -14,12 +14,14 @@ export async function GET(_req: Request, { params }: Ctx) {
   try {
     const user = await requireUser();
     const { id } = await params;
-    const project = get<{ remote_path: string | null; storage_path: string | null }>(
-      "SELECT remote_path, storage_path FROM projects WHERE id=? AND user_id=?", id, user.id,
+    const project = get<{ edit_remote_path: string | null; remote_path: string | null; storage_path: string | null }>(
+      "SELECT edit_remote_path, remote_path, storage_path FROM projects WHERE id=? AND user_id=?", id, user.id,
     );
     if (!project) throw new ApiError(404, "Projecto não encontrado.", "not_found");
-    const remote = project.remote_path;
-    if (!remote || !remote.startsWith("edits/")) {
+    // Preferir a coluna dedicada; para registos antigos, remote_path a começar por "edits/".
+    const remote = project.edit_remote_path
+      ?? (project.remote_path && project.remote_path.startsWith("edits/") ? project.remote_path : null);
+    if (!remote) {
       throw new ApiError(404, "Este projecto ainda não tem um vídeo editado.", "no_edit");
     }
 
