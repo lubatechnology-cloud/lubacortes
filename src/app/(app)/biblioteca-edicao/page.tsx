@@ -34,6 +34,7 @@ export default function EditLibraryPage() {
         <div>
           <h1 className="text-2xl font-extrabold">Biblioteca de edição</h1>
           <p className="text-sm muted">Os seus vídeos editados com IA — elementos contextuais e acabamento profissional.</p>
+          <p className="mt-1 flex items-center gap-1.5 text-[11px] muted"><Clock size={12} className="shrink-0 text-amber-500" /> Os vídeos são apagados automaticamente 72 horas após a criação — descarregue os que quiser guardar.</p>
         </div>
         <Link href="/biblioteca" className="btn-ghost !text-xs">Ver biblioteca de cortes</Link>
       </div>

@@ -83,6 +83,25 @@ function pgQuery<T>(sql: string, params: unknown[]): { rows: T[]; rowCount: numb
   throw ultimo;
 }
 
+/**
+ * Migração automática e idempotente para produção (Postgres/Supabase).
+ * O worker chama-a no arranque de cada ciclo: garante que colunas recentes
+ * existem sem exigir migração manual no SQL Editor.
+ */
+export async function ensurePostgresColumns(): Promise<void> {
+  if (!usePostgres()) return;
+  const ddl = [
+    "ALTER TABLE projects ADD COLUMN IF NOT EXISTS edit_remote_path TEXT",
+  ];
+  for (const sql of ddl) {
+    try {
+      pgQuery(sql, []);
+    } catch (e) {
+      console.warn("[db] migração automática falhou:", (e as Error).message);
+    }
+  }
+}
+
 export function getDb(): Database.Database {
   if (usePostgres()) {
     if (!pgStub) pgStub = { transaction: (fn: () => unknown) => () => fn() };

@@ -29,7 +29,8 @@ export default function LibraryPage() {
   return (
     <div>
       <h1 className="text-2xl font-extrabold">Biblioteca de cortes</h1>
-      <p className="mb-6 text-sm muted">Os seus cortes gerados. Downloads disponíveis apenas para cortes desbloqueados.</p>
+      <p className="mb-2 text-sm muted">Os seus cortes gerados. Downloads disponíveis apenas para cortes desbloqueados.</p>
+      <p className="mb-6 flex items-center gap-1.5 text-[11px] muted"><Clock size={12} className="shrink-0 text-amber-500" /> Os vídeos são apagados automaticamente 72 horas após a criação — descarregue os que quiser guardar.</p>
       {clips.length === 0 ? <EmptyState title="Biblioteca vazia" description="Os cortes gerados aparecerão aqui." action={<Link href="/dashboard" className="btn-primary">Novo projecto</Link>} /> : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {clips.map((c) => (

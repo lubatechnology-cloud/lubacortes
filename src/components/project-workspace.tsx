@@ -262,6 +262,7 @@ export function ProjectWorkspace({ initial }: { initial: Detail }) {
       {p.status === "failed" && <Alert tone="error">O processamento falhou. Pode tentar novamente com outras opções abaixo.</Alert>}
 
       {(p.status === "ready" && data.moments.length === 0 && modo === "escolher" && !processing) && (
+        <div>
         <div className="grid gap-4 md:grid-cols-2">
           <button className="card card-hover p-6 text-left" onClick={() => setModo("auto")}>
             <span className="mb-3 grid h-11 w-11 place-items-center rounded-xl bg-blue-500/10 text-blue-500"><Wand2 size={20} /></span>
@@ -275,6 +276,8 @@ export function ProjectWorkspace({ initial }: { initial: Detail }) {
             <p className="mt-1 text-sm muted">Diga o que quer mudar em linguagem natural. O assistente usa ferramentas open-source para aplicar formato, legendas, enquadramento e títulos.</p>
             <span className="btn-ghost mt-5 !text-xs">Abrir assistente de edição</span>
           </button>
+        </div>
+        <p className="mt-3 flex items-center justify-center gap-1.5 text-[11px] muted"><Clock size={12} className="shrink-0 text-amber-500" /> Os vídeos são apagados automaticamente 72 horas após a criação — descarregue os que quiser guardar.</p>
         </div>
       )}
 
@@ -348,6 +351,7 @@ export function ProjectWorkspace({ initial }: { initial: Detail }) {
                   A IA transcreve a fala, deteta versículos e citações, e sobrepõe esses elementos
                   no vídeo com um acabamento profissional.
                 </p>
+                <p className="flex items-center gap-1.5 text-[11px] muted"><Clock size={12} className="shrink-0 text-amber-500" /> O vídeo editado fica disponível por 72 horas — depois é apagado automaticamente.</p>
               </div>
             </div>
           </div>

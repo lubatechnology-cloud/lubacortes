@@ -1,5 +1,5 @@
 import { config } from "../src/lib/config";
-import { getDb, nowIso, uid } from "../src/lib/db";
+import { ensurePostgresColumns, getDb, nowIso, uid } from "../src/lib/db";
 import { claim, complete, failJob, progress, recoverStaleJobs, type Job } from "../src/lib/queue";
 import { runAnalyzeJob } from "../src/lib/services/analysis";
 import { runImportJob } from "../src/lib/services/import";
@@ -7,6 +7,7 @@ import { runRenderJob } from "../src/lib/services/rendering";
 import { runEditJob } from "../src/lib/services/editing";
 import { expireOldPayments } from "../src/lib/services/payments";
 import { processDuePublications } from "../src/lib/services/publications";
+import { apagarVideosExpirados } from "../src/lib/services/retention";
 import { notificarSePronto } from "../src/lib/services/notifications";
 import { capturarErro, iniciarSentry } from "../src/lib/sentry";
 
@@ -35,6 +36,7 @@ async function dispatch(job: Job) {
 async function main() {
   iniciarSentry();
   getDb(); // inicializa esquema
+  await ensurePostgresColumns(); // migração idempotente (produção)
   const recovered = recoverStaleJobs(workerId);
   console.log(`[worker] ${workerId} iniciado. ${recovered} tarefa(s) recuperadas.`);
   let lastExpire = 0;
@@ -47,6 +49,11 @@ async function main() {
         if (Date.now() - lastExpire > 60_000) {
           expireOldPayments();
           processDuePublications(); // sempre em modo TESTE
+          // Retenção de 72h: verificação horária é suficiente.
+          try {
+            const r = await apagarVideosExpirados();
+            if (r.projetos > 0) console.log(`[retention] ${r.projetos} projecto(s) expirados (${r.horas}h) apagados.`);
+          } catch (e) { console.warn("[retention] falhou:", (e as Error).message); }
           lastExpire = Date.now();
         }
         continue;

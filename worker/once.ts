@@ -1,5 +1,5 @@
 import { config } from "../src/lib/config";
-import { getDb, nowIso, uid } from "../src/lib/db";
+import { ensurePostgresColumns, getDb, nowIso, uid } from "../src/lib/db";
 import { claim, complete, failJob, progress, recoverStaleJobs, type Job } from "../src/lib/queue";
 import { runAnalyzeJob } from "../src/lib/services/analysis";
 import { runImportJob } from "../src/lib/services/import";
@@ -7,6 +7,7 @@ import { runRenderJob } from "../src/lib/services/rendering";
 import { runEditJob } from "../src/lib/services/editing";
 import { expireOldPayments } from "../src/lib/services/payments";
 import { processDuePublications } from "../src/lib/services/publications";
+import { apagarVideosExpirados } from "../src/lib/services/retention";
 import { notificarSePronto } from "../src/lib/services/notifications";
 
 const workerId = `gha_${process.pid}_${uid("")}`;
@@ -25,6 +26,15 @@ async function dispatch(job: Job) {
 
 async function main() {
   getDb();
+  // Garante colunas recentes no Postgres de produção (idempotente).
+  await ensurePostgresColumns();
+  // Retenção: apaga vídeos com mais de 72h antes de processar novos.
+  try {
+    const r = await apagarVideosExpirados();
+    if (r.projetos > 0) console.log(`[retention] ${r.projetos} projecto(s) com vídeos expirados (${r.horas}h) apagados.`);
+  } catch (e) {
+    console.warn("[retention] falhou:", (e as Error).message);
+  }
   recoverStaleJobs(workerId);
   expireOldPayments();
   processDuePublications();

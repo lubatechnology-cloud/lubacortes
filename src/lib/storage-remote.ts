@@ -104,3 +104,38 @@ export async function descarregarRemoto(caminho: string): Promise<Buffer | null>
   }
   return Buffer.from(await res.arrayBuffer());
 }
+
+/** Apaga um objecto do bucket (usado pela retenção de 72h). */
+export async function removerRemoto(caminho: string): Promise<boolean> {
+  const c = base();
+  if (!c) return false;
+  try {
+    const res = await comRetry(() => fetch(`${c.url}/storage/v1/object/${c.bucket}/${encodeURI(caminho)}`, {
+      method: "DELETE",
+      headers: headers(c.key),
+    }));
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Apaga TODOS os objectos sob um ou vários prefixos (pastas) do bucket.
+ * Usa a eliminação em massa da API do Supabase Storage.
+ */
+export async function removerRemotoPrefixo(prefixos: string | string[]): Promise<boolean> {
+  const c = base();
+  if (!c) return false;
+  const lista = Array.isArray(prefixos) ? prefixos : [prefixos];
+  try {
+    const res = await comRetry(() => fetch(`${c.url}/storage/v1/object/${c.bucket}`, {
+      method: "POST",
+      headers: { ...headers(c.key), "Content-Type": "application/json" },
+      body: JSON.stringify({ prefixes: lista }),
+    }));
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
