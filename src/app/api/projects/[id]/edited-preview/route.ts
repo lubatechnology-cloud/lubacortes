@@ -14,7 +14,7 @@ export async function GET(_req: Request, { params }: Ctx) {
   try {
     const user = await requireUser();
     const { id } = await params;
-    let project: { edit_remote_path?: string | null; remote_path: string | null; storage_path: string | null };
+    let project: { edit_remote_path?: string | null; remote_path: string | null; storage_path: string | null } | undefined;
     try {
       project = get<{ edit_remote_path: string | null; remote_path: string | null; storage_path: string | null }>(
         "SELECT edit_remote_path, remote_path, storage_path FROM projects WHERE id=? AND user_id=?", id, user.id,
