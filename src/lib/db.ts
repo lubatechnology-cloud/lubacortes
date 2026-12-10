@@ -92,6 +92,9 @@ export async function ensurePostgresColumns(): Promise<void> {
   if (!usePostgres()) return;
   const ddl = [
     "ALTER TABLE projects ADD COLUMN IF NOT EXISTS edit_remote_path TEXT",
+    // A importação por URL escreve thumb_remote_path em projects, mas a coluna
+    // nunca existiu no esquema — as importações directas falhavam no fim.
+    "ALTER TABLE projects ADD COLUMN IF NOT EXISTS thumb_remote_path TEXT",
   ];
   for (const sql of ddl) {
     try {

@@ -34,6 +34,7 @@ async function main() {
     ["users", "google_email TEXT"],
     ["users", "avatar_url TEXT"],
     ["projects", "edit_remote_path TEXT"],
+    ["projects", "thumb_remote_path TEXT"],
   ];
   for (const [table, def] of alterations) {
     await c.query(`ALTER TABLE ${table} ADD COLUMN IF NOT EXISTS ${def}`);

@@ -63,6 +63,7 @@ CREATE TABLE IF NOT EXISTS projects (
   storage_path TEXT,
   remote_path TEXT,
   edit_remote_path TEXT,
+  thumb_remote_path TEXT,
   thumbnail_path TEXT,
   duration REAL,
   width INTEGER,
